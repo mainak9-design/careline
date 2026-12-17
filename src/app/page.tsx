@@ -54,8 +54,8 @@ export default async function Landing(props: PageProps<"/">) {
                 When your doctor says &ldquo;track it and come back in three months&rdquo;, Careline makes it about ten seconds a day. Before the visit, she gets a one-screen summary of what changed.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 mt-9">
-                <Link href={home ?? "/login"} className="btn btn-primary !min-h-14 !px-7 text-[17px]">{home ? "Open Careline" : "Start tracking, free"}</Link>
-                <Link href={home ?? "/login?next=/doctor"} className="btn btn-quiet !min-h-14 !px-7 text-[17px]"><Icon icon={Stethoscope02Icon} size={20} />I&apos;m a doctor</Link>
+                <Link href={home ?? "/login?next=/patient"} className="btn btn-primary !min-h-14 !px-7 text-[17px]">{home ? "Open Careline" : "Start tracking, free"}</Link>
+                <Link href={home ?? "/login?next=/doctor"} className="pb-link inline-flex items-center gap-2 min-h-14 px-2 text-[17px] text-whisper hover:text-ink"><Icon icon={Stethoscope02Icon} size={20} />I&apos;m a doctor</Link>
               </div>
             </Enter>
           </div>
@@ -89,7 +89,7 @@ export default async function Landing(props: PageProps<"/">) {
         <section id="how" className="mx-auto max-w-6xl px-5 sm:px-8 py-24 sm:py-32">
           <Reveal className="max-w-2xl">
             <h2 className="text-[36px] sm:text-[48px]">Four pebbles, ten seconds a day.</h2>
-            <p className="text-[19px] text-whisper mt-4">Tap the ones that matter today and slide from 0 to 10. Skip a day and Careline shows it as not logged, never as &ldquo;no symptoms&rdquo;.</p>
+            <p className="text-[19px] text-whisper mt-4">Tap the ones that matter today and slide from 0 to 10. Each day you check in drops a pebble in your jar. Miss a day and nothing breaks: there are no streaks to lose.</p>
           </Reveal>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-14">
             {METRICS.map((m, i) => (
@@ -181,7 +181,7 @@ export default async function Landing(props: PageProps<"/">) {
           <Reveal className="grid place-items-center gap-6">
             <Float><Moon size={96} /></Float>
             <h2 className="text-[40px] sm:text-[56px] max-w-3xl">Start with today. It takes ten seconds.</h2>
-            <Link href={home ?? "/login"} className="btn btn-primary !min-h-14 !px-8 text-[17px]">{home ? "Open Careline" : "Start tracking, free"}</Link>
+            <Link href={home ?? "/login?next=/patient"} className="btn btn-primary !min-h-14 !px-8 text-[17px]">{home ? "Open Careline" : "Start tracking, free"}</Link>
           </Reveal>
         </section>
       </main>

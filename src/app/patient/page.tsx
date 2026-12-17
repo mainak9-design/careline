@@ -5,11 +5,15 @@ import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
 import { CycleRing, Enter, Float, Reveal } from "@/components/motion";
-import { estimateNext, warningFlags } from "@/lib/cycle";
+import { Milestones, PebbleJar, ReadyMeter } from "@/components/Progress";
+import { estimateNext, warningFlags, windows } from "@/lib/cycle";
+import { respondTo } from "@/lib/empathy";
+import { jarPebbles, milestones, readiness } from "@/lib/progress";
 import { loadHealth, loadPatientPlans, requireRole } from "@/lib/data";
 import { daysBetween, rangeLabel, shortDate, today } from "@/lib/dates";
 import { METRICS } from "@/lib/types";
 import { ConnectDoctor } from "./ConnectDoctor";
+import { FirstSteps } from "./FirstSteps";
 import { LogButton } from "./LogSheet";
 import { PeriodCard } from "./PeriodCard";
 
@@ -31,12 +35,23 @@ export default async function PatientHome(props: PageProps<"/patient">) {
   const daysToFollowUp = plan ? daysBetween(t, plan.follow_up_date) : null;
   const lastReview = plan?.reviews[0] ?? null;
   const first = profile.full_name.split(" ")[0];
+  const doctorName = plan?.doctor?.full_name.replace(/^Dr\.?\s*/i, "") ?? null;
+  const sharing = plan?.share?.status === "active";
+  const ready = readiness(logs, periods, sharing, !!plan);
+  const stones = milestones(logs, periods, sharing, ready.percent);
+  const jar = jarPebbles(logs, periods);
+  const questOpen = logs.length === 0 || periods.length === 0;
+  const greeting = todayLog ? respondTo(todayLog, todayLog.signs, t, null) : null;
+  const recent = logs.slice(-31);
 
   return (
     <div className="space-y-6">
-      <Enter>
+      <Enter className="flex items-end justify-between gap-6">
+        <div>
         <p className="text-whisper">{new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}</p>
-        <h1 className="text-[34px] sm:text-[44px] mt-1">{todayLog ? `Logged for today, ${first}.` : `How are you today, ${first}?`}</h1>
+        <h1 className="text-[34px] sm:text-[44px] mt-1">{todayLog ? (greeting?.mood === "soft" ? `Go gently today, ${first}.` : `Logged for today, ${first}.`) : `How are you today, ${first}?`}</h1>
+        </div>
+        <Float className="hidden sm:block shrink-0"><Moon size={84} mood={greeting?.mood ?? "calm"} /></Float>
       </Enter>
 
       {sp.joined === "1" && plan && (
@@ -44,6 +59,8 @@ export default async function PatientHome(props: PageProps<"/patient">) {
       )}
 
       {flags.map((f) => <FlagCard key={f.id} flag={f} />)}
+
+      {questOpen && <FirstSteps name={first} logged={logs.length > 0} periodLogged={periods.length > 0} doctorConnected={!!plan} recent={recent} doctorName={doctorName} />}
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-6">
         <Reveal className="pb-card p-6 sm:p-8">
@@ -63,7 +80,7 @@ export default async function PatientHome(props: PageProps<"/patient">) {
               </li>
             ))}
           </ul>
-          <LogButton existing={todayLog} recent={logs.slice(-31)} label={todayLog ? "Edit today" : "Log how you feel"} />
+          <LogButton existing={todayLog} recent={recent} firstTime={logs.length === 0} logCount={logs.length} doctorName={doctorName} label={todayLog ? "Edit today" : "Log how you feel"} />
         </Reveal>
 
         <Reveal delay={0.08} className="pb-card p-6 sm:p-8 flex flex-col items-center text-center">
@@ -85,8 +102,15 @@ export default async function PatientHome(props: PageProps<"/patient">) {
         </Reveal>
       </div>
 
+      {logs.length > 0 && (
+        <div className="grid lg:grid-cols-2 gap-6">
+          <Reveal><PebbleJar pebbles={jar} cycleLabel={windows(periods).current.label} /></Reveal>
+          <Reveal delay={0.08}><ReadyMeter percent={ready.percent} items={ready.items} doctor={doctorName} /></Reveal>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-2 gap-6">
-        <Reveal><PeriodCard open={openPeriod} /></Reveal>
+        <Reveal><div id="period" className="h-full scroll-mt-24"><PeriodCard open={openPeriod} /></div></Reveal>
         <Reveal delay={0.08}>
           {plan ? (
             <div className="pb-card p-6 sm:p-8 h-full">
@@ -102,10 +126,12 @@ export default async function PatientHome(props: PageProps<"/patient">) {
               <Link href="/patient/timeline" className="pb-link inline-flex items-center gap-1 mt-5 font-medium">See your timeline<Icon icon={ArrowRight01Icon} size={18} /></Link>
             </div>
           ) : (
-            <ConnectDoctor />
+            <div id="connect" className="h-full scroll-mt-24"><ConnectDoctor /></div>
           )}
         </Reveal>
       </div>
+
+      {logs.length > 0 && <Milestones list={stones} />}
     </div>
   );
 }

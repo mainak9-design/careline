@@ -9,7 +9,8 @@ export type AnalyticsEvent =
   | "signed_in" | "role_selected" | "plan_created" | "invite_shared"
   | "invite_accepted" | "sharing_turned_on" | "sharing_paused" | "sharing_stopped"
   | "log_saved" | "period_saved" | "timeline_viewed" | "estimate_viewed"
-  | "summary_opened" | "summary_reviewed" | "data_deleted";
+  | "summary_opened" | "summary_reviewed" | "data_deleted"
+  | "quest_step_done" | "milestone_earned";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 let started = false;

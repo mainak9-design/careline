@@ -2,28 +2,34 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { saveLog } from "@/app/actions";
 import { FlagCard } from "@/components/FlagCard";
 import { Icon } from "@/components/Icon";
+import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
+import { respondTo, type Response } from "@/lib/empathy";
 import { track } from "@/lib/analytics";
 import { addDays, shortDate, today } from "@/lib/dates";
 import { METRICS, SIGNS, SIGN_LABELS, type DailyLog, type Metric, type Sign } from "@/lib/types";
 
 type Values = Partial<Record<Metric, number | null>>;
 
-export function LogButton({ existing, label, recent = [] }: { existing: DailyLog | null; label: string; recent?: DailyLog[] }) {
+type SheetProps = { existing: DailyLog | null; recent: DailyLog[]; firstTime: boolean; logCount: number; doctorName: string | null };
+
+export function LogButton({ existing, label, recent = [], firstTime = false, logCount = 0, doctorName = null }: {
+  existing: DailyLog | null; label: string; recent?: DailyLog[]; firstTime?: boolean; logCount?: number; doctorName?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className="btn btn-primary w-full sm:w-auto" onClick={() => setOpen(true)}>{label}</button>
-      <AnimatePresence>{open && <LogSheet existing={existing} recent={recent} onClose={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <LogSheet existing={existing} recent={recent} firstTime={firstTime} logCount={logCount} doctorName={doctorName} onClose={() => setOpen(false)} />}</AnimatePresence>
     </>
   );
 }
 
-function LogSheet({ existing, recent, onClose }: { existing: DailyLog | null; recent: DailyLog[]; onClose: () => void }) {
+function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }: SheetProps & { onClose: () => void }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const t = today();
@@ -35,7 +41,8 @@ function LogSheet({ existing, recent, onClose }: { existing: DailyLog | null; re
   const [signs, setSigns] = useState<Sign[]>(pick(t)?.signs ?? []);
   const [note, setNote] = useState(pick(t)?.note ?? "");
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<{ response: Response; metric: Metric; milestone: string | null; soaking: boolean } | null>(null);
+  const [intro, setIntro] = useState(firstTime);
   const [urgent, setUrgent] = useState(false);
   const [pending, start] = useTransition();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -54,6 +61,8 @@ function LogSheet({ existing, recent, onClose }: { existing: DailyLog | null; re
     setDate(d); setValues(fromLog(l)); setSigns(l?.signs ?? []); setNote(l?.note ?? ""); setError(null);
   }
 
+  const hasPrevious = date !== t ? !!recent.find((l) => l.log_date === date) : !!existing;
+
   function submit() {
     setError(null);
     start(async () => {
@@ -62,12 +71,14 @@ function LogSheet({ existing, recent, onClose }: { existing: DailyLog | null; re
       track("log_saved", { role: "patient" });
       router.refresh();
       if (signs.includes("unwell")) { setUrgent(true); return; }
-      setSaved(true);
-      setTimeout(onClose, reduce ? 300 : 1100);
+      const count = hasPrevious ? logCount : logCount + 1;
+      const milestone = !hasPrevious && count === 1 ? "First pebble" : !hasPrevious && count === 7 ? "A week of you" : null;
+      if (milestone) track("milestone_earned", { role: "patient", count });
+      const scored = METRICS.filter((m) => typeof values[m] === "number");
+      const metric = scored.length ? scored.reduce((a, b) => ((values[b] ?? 0) > (values[a] ?? 0) ? b : a)) : "flow";
+      setSaved({ response: respondTo(values, signs, date, doctorName), metric, milestone, soaking: signs.includes("soaking") });
     });
   }
-
-  const hasPrevious = date !== t ? !!recent.find((l) => l.log_date === date) : !!existing;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -83,12 +94,55 @@ function LogSheet({ existing, recent, onClose }: { existing: DailyLog | null; re
             <button className="btn btn-quiet w-full" onClick={onClose}>Close</button>
           </div>
         ) : saved ? (
-          <div className="p-10 grid place-items-center text-center gap-4" role="status">
-            <motion.span initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }}
-              className="grid place-items-center size-20 rounded-full bg-energy text-white">
-              <Icon icon={Tick02Icon} size={40} strokeWidth={2.4} />
-            </motion.span>
-            <p id="log-title" className="text-[22px] font-semibold">Logged for {date === t ? "today" : shortDate(date)}</p>
+          <div className="p-8 sm:p-10 grid place-items-center text-center gap-5" role="status">
+            {saved.soaking ? (
+              <>
+                <p id="log-title" className="text-[22px] font-semibold">Saved for {date === t ? "today" : shortDate(date)}</p>
+                <FlagCard flag={{ id: "s", level: "soon", date, title: "Soaking through a pad or tampon every hour", action: "Contact your doctor today." }} showDate={false} />
+              </>
+            ) : (
+              <>
+                <motion.div initial={reduce ? false : { scale: 0.5, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 16 }}>
+                  <Moon size={112} mood={saved.response?.mood ?? "calm"} />
+                </motion.div>
+                <motion.p id="log-title" className="text-[21px] sm:text-[23px] font-semibold max-w-sm text-balance"
+                  initial={reduce ? false : { opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ delay: 0.25, duration: 0.5 }}>
+                  {saved.response?.line ?? "Logged."}
+                </motion.p>
+              </>
+            )}
+            <motion.div className="flex flex-wrap justify-center gap-2" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }}>
+              <span className="inline-flex items-center gap-2 rounded-full bg-canvas px-4 py-2 text-[15px]">
+                <motion.span initial={reduce ? false : { y: -26, rotate: -30 }} animate={{ y: 0, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12, delay: 0.65 }}>
+                  <MetricPebble metric={saved.metric} size={22} />
+                </motion.span>
+                {hasPrevious ? "Your pebble for this day is updated" : "A pebble for your jar"}
+              </span>
+              {saved.milestone && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-4 py-2 text-[15px] font-medium">New stone: {saved.milestone}</span>
+              )}
+            </motion.div>
+            <button className="btn btn-primary w-full sm:w-auto sm:min-w-40 mt-1" onClick={onClose} autoFocus>Done</button>
+          </div>
+        ) : intro ? (
+          <div className="p-6 sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <h2 id="log-title" className="text-[24px]">Meet your pebbles</h2>
+              <button type="button" onClick={onClose} className="btn btn-quiet !min-h-11 !px-3" aria-label="Close"><Icon icon={Cancel01Icon} size={20} /></button>
+            </div>
+            <p className="text-whisper mt-1">Four small stones for how your body and mind feel. Tap only the ones that matter today.</p>
+            <ul className="mt-6 space-y-3">
+              {METRICS.map((m, i) => (
+                <motion.li key={m} className="flex items-center gap-4 rounded-[20px] bg-canvas p-3.5"
+                  initial={reduce ? false : { opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.08, type: "spring", stiffness: 260, damping: 24 }}>
+                  <MetricPebble metric={m} size={44} />
+                  <span><span className="block font-semibold">{METRIC_META[m].label}</span><span className="block text-[15px] text-whisper">0 is {METRIC_META[m].low.toLowerCase()}, 10 is {METRIC_META[m].high.toLowerCase()}</span></span>
+                </motion.li>
+              ))}
+            </ul>
+            <p className="text-[15px] text-whisper mt-5">There are no right answers, and skipping a day is fine.</p>
+            <button className="btn btn-primary w-full mt-5" onClick={() => { setIntro(false); track("quest_step_done", { role: "patient" }); }} autoFocus>Let&apos;s begin</button>
           </div>
         ) : (
           <form className="p-6 sm:p-8" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>

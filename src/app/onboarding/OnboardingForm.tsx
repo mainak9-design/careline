@@ -8,7 +8,7 @@ import { PebbleShape } from "@/components/Pebble";
 import { track } from "@/lib/analytics";
 
 export function OnboardingForm({ defaultName, next, lockPatient }: { defaultName: string; next: string; lockPatient: boolean }) {
-  const [role, setRole] = useState<"patient" | "doctor" | null>(lockPatient ? "patient" : null);
+  const [role, setRole] = useState<"patient" | "doctor" | null>(lockPatient || !next.startsWith("/doctor") ? "patient" : "doctor");
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveProfile, { ok: false });
   const err = (f: string) => (state.field === f ? state.error : undefined);
 

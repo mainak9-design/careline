@@ -25,8 +25,8 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
       <div className="mx-auto max-w-xl">
         <Wordmark />
         <Enter className="mt-10">
-          <h1 className="text-[34px] sm:text-[40px] mb-3">Let&apos;s set up your account</h1>
-          <p className="text-whisper mb-10">One question, then you&apos;re in. You can&apos;t change this later, so pick the one that fits.</p>
+          <h1 className="text-[34px] sm:text-[40px] mb-3">{next.startsWith("/doctor") ? "Let\u2019s set up your account" : "Welcome. Let\u2019s keep this short."}</h1>
+          <p className="text-whisper mb-10">{next.startsWith("/doctor") ? "One question, then you\u2019re in. You can\u2019t change this later." : "Your name and one check, then your first pebble. You can\u2019t change account type later."}</p>
           <OnboardingForm defaultName={meta.full_name ?? meta.name ?? ""} next={next} lockPatient={joining} />
         </Enter>
       </div>
