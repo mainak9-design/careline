@@ -7,14 +7,16 @@ import { track } from "@/lib/analytics";
 import { addDays, today } from "@/lib/dates";
 import { METRICS, type Metric } from "@/lib/types";
 
-export function NewPlanForm() {
+const demoCreate = async (): Promise<ActionResult> => ({ ok: true, id: "priya" });
+
+export function NewPlanForm({ demo = false, base = "" }: { demo?: boolean; base?: string }) {
   const router = useRouter();
   const t = today();
-  const [state, action, pending] = useActionState<ActionResult, FormData>(createPlan, { ok: false });
+  const [state, action, pending] = useActionState<ActionResult, FormData>(demo ? demoCreate : createPlan, { ok: false });
   const [track_, setTrack] = useState<Metric[]>([...METRICS]);
   useEffect(() => {
-    if (state.ok && state.id) { track("plan_created", { role: "doctor" }); router.push(`/doctor/plans/${state.id}`); }
-  }, [state, router]);
+    if (state.ok && state.id) { track("plan_created", { role: "doctor" }); router.push(`${base}/doctor/plans/${state.id}`); }
+  }, [state, router, base]);
   const err = (f: string) => (state.field === f ? state.error : undefined);
 
   return (

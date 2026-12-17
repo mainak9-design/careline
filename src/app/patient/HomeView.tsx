@@ -22,6 +22,7 @@ import { InstallCard } from "@/components/Pwa";
 export function HomeView({ name, logs, periods, plans, joined = false, demo = false, forceIntro = false }: {
   name: string; logs: DailyLog[]; periods: Period[]; plans: PatientPlan[]; joined?: boolean; demo?: boolean; forceIntro?: boolean;
 }) {
+  const base = demo ? "/demo" : "";
   const t = today();
   const todayLog = logs.find((l) => l.log_date === t) ?? null;
   const est = estimateNext(periods);
@@ -85,7 +86,7 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
         </Reveal>
       </div>
 
-      {!questOpen && <InstallCard />}
+      {!questOpen && !demo && <InstallCard />}
 
       {logs.length > 0 && (
         <div className="grid lg:grid-cols-2 gap-6">
@@ -95,7 +96,7 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
       )}
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <Reveal><div id="period" className="h-full scroll-mt-24"><PeriodCard open={openPeriod} /></div></Reveal>
+        <Reveal><div id="period" className="h-full scroll-mt-24"><PeriodCard open={openPeriod} demo={demo} /></div></Reveal>
         <Reveal delay={0.08}>
           {plan ? (
             <div className="pb-card p-6 sm:p-8 h-full">
@@ -108,10 +109,10 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
                   : <span className="text-whisper">Shared. Your doctor will review it before your visit.</span>}
               </p>
               {lastReview?.note && <p className="mt-3 rounded-[16px] bg-canvas p-4 text-[15px]">&ldquo;{lastReview.note}&rdquo;</p>}
-              <Link href="/patient/timeline" className="pb-link inline-flex items-center gap-1 mt-5 font-medium">See your timeline<Icon icon={ArrowRight01Icon} size={18} /></Link>
+              <Link href={`${base}/patient/timeline`} className="pb-link inline-flex items-center gap-1 mt-5 font-medium">See your timeline<Icon icon={ArrowRight01Icon} size={18} /></Link>
             </div>
           ) : (
-            <div id="connect" className="h-full scroll-mt-24"><ConnectDoctor /></div>
+            <div id="connect" className="h-full scroll-mt-24"><ConnectDoctor base={base} /></div>
           )}
         </Reveal>
       </div>

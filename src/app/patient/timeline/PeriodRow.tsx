@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { daysBetween, shortDate } from "@/lib/dates";
 import type { Period } from "@/lib/types";
 
-export function PeriodRow({ period }: { period: Period }) {
+export function PeriodRow({ period, demo = false }: { period: Period; demo?: boolean }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
@@ -18,7 +18,7 @@ export function PeriodRow({ period }: { period: Period }) {
       {confirm ? (
         <span className="flex gap-2">
           <button className="btn btn-danger !min-h-11 !px-4 text-[15px]" disabled={pending}
-            onClick={() => start(async () => { await deletePeriod(period.id!); router.refresh(); })}>Delete</button>
+            onClick={() => start(async () => { if (!demo) { await deletePeriod(period.id!); router.refresh(); } setConfirm(false); })}>Delete</button>
           <button className="btn btn-quiet !min-h-11 !px-4 text-[15px]" onClick={() => setConfirm(false)}>Keep</button>
         </span>
       ) : (

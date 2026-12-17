@@ -3,14 +3,20 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { joinPlan, type ActionResult } from "@/app/actions";
 import { track } from "@/lib/analytics";
+import { demoHref } from "@/lib/demo-state";
 
 /** Consent screen: a calm zone, no playful motion. Sharing is off until she ticks it. */
-export function JoinForm({ code, doctor }: { code: string; doctor: string }) {
+const demoJoin = async (_: ActionResult, fd: FormData): Promise<ActionResult> => ({ ok: true, id: fd.get("share") === "on" ? "shared" : "notshared" });
+
+export function JoinForm({ code, doctor, demo = false, base = "" }: { code: string; doctor: string; demo?: boolean; base?: string }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState<ActionResult, FormData>(joinPlan, { ok: false });
+  const [state, action, pending] = useActionState<ActionResult, FormData>(demo ? demoJoin : joinPlan, { ok: false });
   useEffect(() => {
-    if (state.ok) { track("invite_accepted", { role: "patient" }); router.push("/patient?joined=1"); }
-  }, [state.ok, router]);
+    if (state.ok) {
+      track("invite_accepted", { role: "patient" });
+      router.push(demo ? demoHref(`${base}/patient?state=joined&shared=${state.id === "shared" ? 1 : 0}&joined=1`) : "/patient?joined=1");
+    }
+  }, [state.ok, state.id, router, demo, base]);
 
   return (
     <form action={(fd) => { if (fd.get("share") === "on") track("sharing_turned_on", { role: "patient" }); return action(fd); }} className="space-y-6">

@@ -5,16 +5,24 @@ import { endPeriod, savePeriod, type ActionResult } from "@/app/actions";
 import { PebbleShape } from "@/components/Pebble";
 import { track } from "@/lib/analytics";
 import { addDays, daysBetween, shortDate, today } from "@/lib/dates";
+import { demoHere } from "@/lib/demo-state";
 import type { Period } from "@/lib/types";
 
-export function PeriodCard({ open }: { open: Period | null }) {
+const demoSave = async (): Promise<ActionResult> => ({ ok: true });
+
+export function PeriodCard({ open, demo = false }: { open: Period | null; demo?: boolean }) {
   const router = useRouter();
   const t = today();
-  const [state, action, pending] = useActionState<ActionResult, FormData>(savePeriod, { ok: false });
+  const [state, action, pending] = useActionState<ActionResult, FormData>(demo ? demoSave : savePeriod, { ok: false });
   const [endDate, setEndDate] = useState(t);
   const [endErr, setEndErr] = useState<string | null>(null);
   const [ending, start] = useTransition();
-  useEffect(() => { if (state.ok) { track("period_saved", { role: "patient" }); router.refresh(); } }, [state, router]);
+  const [startInput, setStartInput] = useState(t);
+  useEffect(() => {
+    if (!state.ok) return;
+    track("period_saved", { role: "patient" });
+    if (demo) router.replace(demoHere({ period: startInput }), { scroll: false }); else router.refresh();
+  }, [state, router, demo, startInput]);
 
   return (
     <div className="pb-card p-6 sm:p-8 h-full">
@@ -30,7 +38,7 @@ export function PeriodCard({ open }: { open: Period | null }) {
           e.preventDefault();
           setEndErr(null);
           start(async () => {
-            const r = await endPeriod(open.id!, endDate);
+            const r = demo ? { ok: true as const, error: undefined } : await endPeriod(open.id!, endDate);
             if (!r.ok) setEndErr(r.error ?? "Retry."); else { track("period_saved", { role: "patient" }); router.refresh(); }
           });
         }}>
@@ -44,7 +52,7 @@ export function PeriodCard({ open }: { open: Period | null }) {
         <form action={action} noValidate className="mt-6 grid sm:grid-cols-2 gap-3">
           <div>
             <label htmlFor="start_date" className="field-label">Started</label>
-            <input id="start_date" name="start_date" type="date" className="field" defaultValue={t} max={t} min={addDays(t, -365)} required aria-invalid={state.field === "start_date"} />
+            <input id="start_date" name="start_date" type="date" className="field" value={startInput} onChange={(e) => setStartInput(e.target.value)} max={t} min={addDays(t, -365)} required aria-invalid={state.field === "start_date"} />
           </div>
           <div>
             <label htmlFor="end_date" className="field-label">Ended <span className="text-whisper font-normal">(if over)</span></label>

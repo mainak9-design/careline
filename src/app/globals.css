@@ -118,6 +118,10 @@ html { -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior-y: none; }
 button, .btn, nav a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 
+/* Inside the /demo phone frames: no visible scrollbars, like a real phone. */
+html.in-frame { scrollbar-width: none; }
+html.in-frame::-webkit-scrollbar { display: none; }
+
 /* The moon blinks now and then. */
 .moon-blink { transform-box: fill-box; transform-origin: center; animation: moon-blink 5.5s infinite; }
 @keyframes moon-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.15); } }

@@ -12,7 +12,7 @@ const HELP: Record<ShareStatus, string> = {
   stopped: "Sharing has ended. Your doctor can't see your data.",
 };
 
-export function ShareControls({ planId, status }: { planId: string; status: ShareStatus }) {
+export function ShareControls({ planId, status, demo = false }: { planId: string; status: ShareStatus; demo?: boolean }) {
   const router = useRouter();
   const [current, setCurrent] = useState(status);
   const [confirmStop, setConfirmStop] = useState(false);
@@ -22,7 +22,7 @@ export function ShareControls({ planId, status }: { planId: string; status: Shar
   function change(next: ShareStatus) {
     setError(null);
     start(async () => {
-      const r = await setShare(planId, next);
+      const r = demo ? { ok: true as const, error: undefined } : await setShare(planId, next);
       if (!r.ok) { setError(r.error ?? "Retry."); return; }
       setCurrent(next); setConfirmStop(false);
       track(next === "active" ? "sharing_turned_on" : next === "paused" ? "sharing_paused" : "sharing_stopped", { role: "patient" });

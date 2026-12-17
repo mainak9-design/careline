@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { markReviewed } from "@/app/actions";
 import { track } from "@/lib/analytics";
 
-export function ReviewForm({ planId }: { planId: string }) {
+export function ReviewForm({ planId, demo = false }: { planId: string; demo?: boolean }) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -13,7 +13,7 @@ export function ReviewForm({ planId }: { planId: string }) {
     <form noValidate onSubmit={(e) => {
       e.preventDefault();
       start(async () => {
-        const r = await markReviewed(planId, note);
+        const r = demo ? { ok: true as const, error: undefined } : await markReviewed(planId, note);
         if (!r.ok) { setMsg({ ok: false, text: r.error ?? "Retry." }); return; }
         track("summary_reviewed", { role: "doctor" });
         setNote(""); setMsg({ ok: true, text: "Marked as reviewed. She'll see it on her home screen." });

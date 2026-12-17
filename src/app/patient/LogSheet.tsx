@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
 import { respondTo, type Response } from "@/lib/empathy";
+import { demoHere } from "@/lib/demo-state";
 import { track } from "@/lib/analytics";
 import { addDays, shortDate, today } from "@/lib/dates";
 import { METRICS, SIGNS, SIGN_LABELS, type DailyLog, type Metric, type Sign } from "@/lib/types";
@@ -142,7 +143,13 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
                 <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-4 py-2 text-[15px] font-medium">New stone: {saved.milestone}</span>
               )}
             </motion.div>
-            <button className="btn btn-primary w-full sm:w-auto sm:min-w-40 mt-1" onClick={onClose} autoFocus>Done</button>
+            <button className="btn btn-primary w-full sm:w-auto sm:min-w-40 mt-1" autoFocus onClick={() => {
+              onClose();
+              if (demo && date === t) {
+                const enc = [...METRICS.filter((m) => typeof values[m] === "number").map((m) => `${m}-${values[m]}`), ...signs.map((s) => `sign-${s}`)].join("_");
+                router.replace(demoHere({ log: enc }), { scroll: false });
+              }
+            }}>Done</button>
           </div>
         ) : intro ? (
           <div className="p-6 sm:p-8">

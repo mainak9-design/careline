@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { track } from "@/lib/analytics";
 import { shortDate } from "@/lib/dates";
 
-export function InvitePanel({ planId, code, expires, expired, origin, patient }: { planId: string; code: string; expires: string; expired: boolean; origin: string; patient: string }) {
+export function InvitePanel({ planId, code, expires, expired, origin, patient, demo = false }: { planId: string; code: string; expires: string; expired: boolean; origin: string; patient: string; demo?: boolean }) {
   const router = useRouter();
   const [copied, setCopied] = useState<"link" | "code" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function InvitePanel({ planId, code, expires, expired, origin, patient }:
         </>
       )}
       <button className="btn btn-quiet mt-4" disabled={pending}
-        onClick={() => start(async () => { const r = await renewInvite(planId); if (!r.ok) setError(r.error ?? "Retry."); else router.refresh(); })}>
+        onClick={() => start(async () => { const r = demo ? { ok: true as const, error: undefined } : await renewInvite(planId); if (!r.ok) setError(r.error ?? "Retry."); else router.refresh(); })}>
         {pending ? "Making a new code…" : "Make a new code"}
       </button>
       {error && <p role="alert" className="field-error">{error}</p>}

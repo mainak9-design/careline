@@ -24,8 +24,26 @@ export function startAnalytics() {
     disable_session_recording: true,
     mask_all_text: true,
     person_profiles: "identified_only",
+    // Never send invite codes or record ids in page addresses.
+    before_send: (e) => {
+      if (!e) return e;
+      for (const k of ["$current_url", "$pathname", "$referrer"]) {
+        const v = e.properties?.[k];
+        if (typeof v === "string") e.properties[k] = scrubPath(v);
+      }
+      return e;
+    },
   });
+  // Clicks in the public demo are tagged, so they can be filtered out of real numbers.
+  if (window.location.pathname.startsWith("/demo")) posthog.register({ demo: true });
   started = true;
+}
+
+export function scrubPath(url: string) {
+  return url
+    .replace(/\/join\/[A-Za-z0-9]+/g, "/join/[code]")
+    .replace(/\/plans\/[0-9a-zA-Z-]{6,}/g, "/plans/[id]")
+    .replace(/([?&])(code|next)=[^&]*/g, "$1$2=[x]");
 }
 
 export function identify(userId: string, role: string) {

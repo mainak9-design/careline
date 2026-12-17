@@ -1,5 +1,6 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { useRef } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 import { CheckmarkCircle02Icon, CircleIcon } from "@hugeicons/core-free-icons";
 import type { Milestone, ReadyItem } from "@/lib/progress";
 import type { Metric } from "@/lib/types";
@@ -28,6 +29,8 @@ function slots(n: number) {
 /** The pebble jar: one pebble per day she logged this cycle. Missing days leave no hole and nothing to lose. */
 export function PebbleJar({ pebbles, cycleLabel }: { pebbles: { date: string; metric: Metric }[]; cycleLabel: string }) {
   const reduce = useReducedMotion();
+  const jarRef = useRef<SVGSVGElement>(null);
+  const inView = useInView(jarRef, { once: true, amount: 0.4 }); // the jar, not each pebble, decides when they fall
   const shown = pebbles.slice(-55);
   const pos = slots(shown.length);
   return (
@@ -35,7 +38,7 @@ export function PebbleJar({ pebbles, cycleLabel }: { pebbles: { date: string; me
       <h2 className="text-[22px]">Your pebble jar</h2>
       <p className="text-whisper text-[15px]">one pebble for each day you checked in · {cycleLabel.toLowerCase()}</p>
       <div className="flex items-end gap-6 mt-4 flex-1">
-        <svg viewBox="0 0 200 250" className="w-[150px] sm:w-[170px] shrink-0" role="img" aria-label={`${shown.length} pebbles in your jar`}>
+        <svg ref={jarRef} viewBox="0 0 200 250" className="w-[150px] sm:w-[170px] shrink-0" role="img" aria-label={`${shown.length} pebbles in your jar`}>
           <defs>
             <clipPath id="jar-inside"><path d="M38 70 Q30 78 30 96 L30 222 Q30 238 46 238 L154 238 Q170 238 170 222 L170 96 Q170 78 162 70 Z" /></clipPath>
           </defs>
@@ -43,7 +46,7 @@ export function PebbleJar({ pebbles, cycleLabel }: { pebbles: { date: string; me
             {shown.map((p, i) => (
               <motion.g key={p.date}
                 initial={reduce ? false : { y: -230, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true }}
+                animate={reduce || inView ? { y: 0, opacity: 1 } : { y: -230, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 210, damping: 17, delay: reduce ? 0 : 0.15 + i * 0.045 }}>
                 <g transform={`translate(${pos[i].x} ${pos[i].y}) rotate(${pos[i].r})`}>
                   <ellipse rx="10.5" ry="7.5" fill={COLOUR[p.metric]} />

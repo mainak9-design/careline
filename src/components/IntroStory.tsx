@@ -241,8 +241,9 @@ const seenNow = () => { try { return localStorage.getItem(KEY) === "seen"; } cat
 /** Shows the intro once to a brand-new patient (or always with ?intro=1 in previews). */
 export function IntroGate({ isNew, force = false }: { isNew: boolean; force?: boolean }) {
   const seen = useSyncExternalStore(subscribe, seenNow, () => true);
+  const inBrowser = useSyncExternalStore(subscribe, () => true, () => false); // never render the portal on the server
   const [closed, setClosed] = useState(false);
-  const show = !closed && (force || (isNew && !seen));
+  const show = inBrowser && !closed && (force || (isNew && !seen));
   return <AnimatePresence>{show && <IntroStory onClose={() => setClosed(true)} />}</AnimatePresence>;
 }
 

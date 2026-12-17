@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Moon } from "@/components/Moon";
+import { demoHref } from "@/lib/demo-state";
 
-export function ConnectDoctor() {
+export function ConnectDoctor({ base = "" }: { base?: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +21,7 @@ export function ConnectDoctor() {
         e.preventDefault();
         const c = code.trim().toUpperCase();
         if (!/^[A-Z2-9]{6}$/.test(c)) { setError("Codes are 6 letters or digits, like K7PM3Q."); return; }
-        router.push(`/join/${c}`);
+        router.push(base ? demoHref(`${base}/join/${c}`) : `/join/${c}`);
       }}>
         <label htmlFor="invite-code" className="sr-only">Invite code</label>
         <input id="invite-code" value={code} onChange={(e) => { setCode(e.target.value); setError(null); }} maxLength={6}
