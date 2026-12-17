@@ -1,0 +1,42 @@
+"use client";
+import posthog from "posthog-js";
+
+/**
+ * Product analytics (PostHog). Events carry ONLY an anonymous id, role and timestamps:
+ * never symptom names, severities, notes, signs or period dates.
+ */
+export type AnalyticsEvent =
+  | "signed_in" | "role_selected" | "plan_created" | "invite_shared"
+  | "invite_accepted" | "sharing_turned_on" | "sharing_paused" | "sharing_stopped"
+  | "log_saved" | "period_saved" | "timeline_viewed" | "estimate_viewed"
+  | "summary_opened" | "summary_reviewed" | "data_deleted";
+
+const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+let started = false;
+
+export function startAnalytics() {
+  if (started || !KEY || typeof window === "undefined") return;
+  posthog.init(KEY, {
+    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+    capture_pageview: true,
+    autocapture: false,          // no automatic click/text capture on a health app
+    disable_session_recording: true,
+    mask_all_text: true,
+    person_profiles: "identified_only",
+  });
+  started = true;
+}
+
+export function identify(userId: string, role: string) {
+  if (!started) return;
+  posthog.identify(userId, { role });
+}
+
+export function track(event: AnalyticsEvent, props: { role?: "patient" | "doctor"; count?: number } = {}) {
+  if (!started) return;
+  posthog.capture(event, props);
+}
+
+export function resetAnalytics() {
+  if (started) posthog.reset();
+}

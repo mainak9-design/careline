@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { ArrowRight01Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { FlagCard } from "@/components/FlagCard";
+import { Icon } from "@/components/Icon";
+import { Moon } from "@/components/Moon";
+import { MetricPebble, METRIC_META } from "@/components/Pebble";
+import { CycleRing, Enter, Float, Reveal } from "@/components/motion";
+import { estimateNext, warningFlags } from "@/lib/cycle";
+import { loadHealth, loadPatientPlans, requireRole } from "@/lib/data";
+import { daysBetween, rangeLabel, shortDate, today } from "@/lib/dates";
+import { METRICS } from "@/lib/types";
+import { ConnectDoctor } from "./ConnectDoctor";
+import { LogButton } from "./LogSheet";
+import { PeriodCard } from "./PeriodCard";
+
+export const metadata = { title: "Home · Careline" };
+
+export default async function PatientHome(props: PageProps<"/patient">) {
+  const sp = await props.searchParams;
+  const { supabase, user, profile } = await requireRole("patient");
+  const [{ logs, periods }, plans] = await Promise.all([loadHealth(supabase, user.id), loadPatientPlans(supabase, user.id)]);
+  const t = today();
+  const todayLog = logs.find((l) => l.log_date === t) ?? null;
+  const est = estimateNext(periods);
+  const lastStart = periods.at(-1)?.start_date ?? null;
+  const cycleDay = lastStart && lastStart <= t ? daysBetween(lastStart, t) + 1 : null;
+  const cycleLength = est.state === "ok" ? est.average : 28;
+  const openPeriod = periods.find((p) => !p.end_date) ?? null;
+  const flags = warningFlags(logs, periods).filter((f) => f.level !== "discuss" && daysBetween(f.date, t) <= 7);
+  const plan = plans.find((p) => p.status === "active") ?? null;
+  const daysToFollowUp = plan ? daysBetween(t, plan.follow_up_date) : null;
+  const lastReview = plan?.reviews[0] ?? null;
+  const first = profile.full_name.split(" ")[0];
+
+  return (
+    <div className="space-y-6">
+      <Enter>
+        <p className="text-whisper">{new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}</p>
+        <h1 className="text-[34px] sm:text-[44px] mt-1">{todayLog ? `Logged for today, ${first}.` : `How are you today, ${first}?`}</h1>
+      </Enter>
+
+      {sp.joined === "1" && plan && (
+        <p role="status" className="rounded-[20px] bg-accent-soft p-4">You&apos;ve joined Dr {plan.doctor?.full_name.replace(/^Dr\.?\s*/i, "")}&apos;s follow-up plan.</p>
+      )}
+
+      {flags.map((f) => <FlagCard key={f.id} flag={f} />)}
+
+      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-6">
+        <Reveal className="pb-card p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-[22px]">Today</h2>
+              <p className="text-whisper text-[15px]">{todayLog ? "tap to change anything you logged" : "four pebbles, about ten seconds"}</p>
+            </div>
+            {todayLog && <span className="inline-flex items-center gap-1.5 text-[14px] text-energy font-medium"><Icon icon={CheckmarkCircle02Icon} size={18} />Saved</span>}
+          </div>
+          <ul className="grid grid-cols-4 gap-2 sm:gap-4 my-7">
+            {METRICS.map((m) => (
+              <li key={m} className="flex flex-col items-center gap-2 text-center">
+                <MetricPebble metric={m} size={54} />
+                <span className="text-[14px] text-whisper">{METRIC_META[m].label}</span>
+                <span className="text-[18px] font-semibold tabular-nums">{todayLog?.[m] ?? "–"}</span>
+              </li>
+            ))}
+          </ul>
+          <LogButton existing={todayLog} recent={logs.slice(-31)} label={todayLog ? "Edit today" : "Log how you feel"} />
+        </Reveal>
+
+        <Reveal delay={0.08} className="pb-card p-6 sm:p-8 flex flex-col items-center text-center">
+          <h2 className="text-[22px] self-start">Your cycle</h2>
+          <p className="text-whisper text-[15px] self-start mb-4">{est.state === "ok" ? "next period estimate" : "logging periods unlocks the estimate"}</p>
+          <CycleRing day={cycleDay} length={cycleLength}>
+            {cycleDay ? (
+              <div><p className="text-[13px] text-whisper">Day</p><p className="text-[40px] font-semibold leading-none tabular-nums">{cycleDay}</p></div>
+            ) : (
+              <Float><Moon size={64} /></Float>
+            )}
+          </CycleRing>
+          <p className="mt-4 font-medium">
+            {est.state === "ok" ? <>Next period around {rangeLabel(est.from, est.to)}</>
+              : est.state === "varies" ? "Your cycles vary, keep logging"
+              : est.logged === 0 ? "Log your last period to begin" : "Log one more period to see an estimate"}
+          </p>
+          {est.state === "ok" && <p className="text-[14px] text-whisper mt-1">An estimate from your last cycles, not for contraception.</p>}
+        </Reveal>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Reveal><PeriodCard open={openPeriod} /></Reveal>
+        <Reveal delay={0.08}>
+          {plan ? (
+            <div className="pb-card p-6 sm:p-8 h-full">
+              <h2 className="text-[22px]">Dr {plan.doctor?.full_name.replace(/^Dr\.?\s*/i, "")}</h2>
+              <p className="text-whisper text-[15px]">{plan.doctor?.clinic ?? "your follow-up"}</p>
+              <p className="mt-6 text-[40px] font-semibold leading-none tabular-nums">{daysToFollowUp! >= 0 ? daysToFollowUp : 0}<span className="text-[17px] font-normal text-whisper"> days to your follow-up · {shortDate(plan.follow_up_date)}</span></p>
+              <p className="mt-5">
+                {plan.share?.status !== "active" ? <span className="text-soon">Sharing is {plan.share?.status ?? "off"}. Your doctor can&apos;t see your logs.</span>
+                  : lastReview ? <span className="inline-flex items-center gap-1.5 text-energy font-medium"><Icon icon={CheckmarkCircle02Icon} size={18} />Dr {plan.doctor?.full_name.replace(/^Dr\.?\s*/i, "")} reviewed your log · {shortDate(lastReview.reviewed_at.slice(0, 10))}</span>
+                  : <span className="text-whisper">Shared. Your doctor will review it before your visit.</span>}
+              </p>
+              {lastReview?.note && <p className="mt-3 rounded-[16px] bg-canvas p-4 text-[15px]">&ldquo;{lastReview.note}&rdquo;</p>}
+              <Link href="/patient/timeline" className="pb-link inline-flex items-center gap-1 mt-5 font-medium">See your timeline<Icon icon={ArrowRight01Icon} size={18} /></Link>
+            </div>
+          ) : (
+            <ConnectDoctor />
+          )}
+        </Reveal>
+      </div>
+    </div>
+  );
+}

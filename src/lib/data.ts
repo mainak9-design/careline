@@ -1,0 +1,62 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { supabaseConfigured } from "@/lib/supabase/env";
+import type { DailyLog, Period, Plan, Profile, ShareStatus } from "@/lib/types";
+
+export async function getSession() {
+  if (!supabaseConfigured) return { supabase: null, user: null, profile: null } as const;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { supabase, user: null, profile: null } as const;
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
+  return { supabase, user: data.user, profile: (profile as Profile | null) ?? null } as const;
+}
+
+/** For pages that need a signed-in user with a given role. */
+export async function requireRole(role: "patient" | "doctor") {
+  const s = await getSession();
+  if (!s.supabase) redirect("/setup");
+  if (!s.user) redirect("/login");
+  if (!s.profile) redirect("/onboarding");
+  if (s.profile.role !== role) redirect(s.profile.role === "doctor" ? "/doctor" : "/patient");
+  return { supabase: s.supabase, user: s.user, profile: s.profile };
+}
+
+type Supa = NonNullable<Awaited<ReturnType<typeof getSession>>["supabase"]>;
+
+export async function loadHealth(supabase: Supa, patientId: string) {
+  const [logs, periods] = await Promise.all([
+    supabase.from("daily_logs").select("*").eq("patient_id", patientId).order("log_date", { ascending: true }),
+    supabase.from("period_logs").select("*").eq("patient_id", patientId).order("start_date", { ascending: true }),
+  ]);
+  return {
+    logs: ((logs.data ?? []) as DailyLog[]).map((l) => ({ ...l, signs: l.signs ?? [] })),
+    periods: (periods.data ?? []) as Period[],
+  };
+}
+
+export type PatientPlan = Plan & {
+  doctor: { full_name: string; clinic: string | null } | null;
+  share: { status: ShareStatus } | null;
+  reviews: { reviewed_at: string; note: string | null }[];
+};
+
+export async function loadPatientPlans(supabase: Supa, patientId: string): Promise<PatientPlan[]> {
+  const { data: plans } = await supabase.from("care_plans").select("*").eq("patient_id", patientId)
+    .order("follow_up_date", { ascending: true });
+  const list = (plans ?? []) as Plan[];
+  if (!list.length) return [];
+  const ids = list.map((p) => p.id);
+  const [docs, shares, reviews] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, clinic").in("id", list.map((p) => p.doctor_id)),
+    supabase.from("shares").select("plan_id, status").in("plan_id", ids),
+    supabase.from("reviews").select("plan_id, reviewed_at, note").in("plan_id", ids).order("reviewed_at", { ascending: false }),
+  ]);
+  return list.map((p) => ({
+    ...p,
+    doctor: (docs.data ?? []).find((d) => d.id === p.doctor_id) ?? null,
+    share: (shares.data ?? []).find((s) => s.plan_id === p.id) ?? null,
+    reviews: (reviews.data ?? []).filter((r) => r.plan_id === p.id),
+  })) as PatientPlan[];
+}

@@ -1,0 +1,34 @@
+import { redirect } from "next/navigation";
+import { Wordmark } from "@/components/Brand";
+import { GoogleButton } from "@/components/GoogleButton";
+import { Moon } from "@/components/Moon";
+import { Enter, Float } from "@/components/motion";
+import { getSession } from "@/lib/data";
+import { safeNext } from "@/lib/safe-next";
+
+export const metadata = { title: "Sign in · Careline" };
+
+export default async function LoginPage(props: PageProps<"/login">) {
+  const sp = await props.searchParams;
+  const next = safeNext(typeof sp.next === "string" ? sp.next : null);
+  const s = await getSession();
+  if (!s.supabase) redirect("/setup");
+  if (s.user) redirect(`/onboarding?next=${encodeURIComponent(next)}`);
+  const joining = next.startsWith("/join/");
+
+  return (
+    <main id="main" className="min-h-dvh grid place-items-center px-5 py-16">
+      <Enter className="w-full max-w-sm text-center">
+        <div className="flex justify-center mb-6"><Wordmark /></div>
+        <Float className="flex justify-center mb-6"><Moon size={84} /></Float>
+        <h1 className="text-[32px] mb-3">{joining ? "Sign in to join your doctor" : "Welcome to Careline"}</h1>
+        <p className="text-whisper mb-8">
+          {joining ? "Use your Google account. Nothing is shared until you choose to share it." : "Patients and doctors both sign in with Google. It takes a few seconds."}
+        </p>
+        <GoogleButton next={next} />
+        {sp.error === "signin" && <p role="alert" className="field-error mt-4">Sign-in didn&apos;t finish. Please try again.</p>}
+        <p className="text-[14px] text-whisper mt-8">By continuing you agree that Careline is a symptom diary, not medical advice. In an emergency call 112.</p>
+      </Enter>
+    </main>
+  );
+}

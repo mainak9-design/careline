@@ -1,26 +1,118 @@
 @import "tailwindcss";
 
+/* ── Pebble design tokens ───────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --pb-canvas: #f6f4f1;
+  --pb-surface: #ffffff;
+  --pb-ink: #1c1b1a;
+  --pb-whisper: #6f6a65; /* darkened from #8A8580 to meet AA on the canvas */
+  --pb-hairline: #e8e4df;
+  --pb-scribble: #d9483b;
+  --pb-accent: #7a2e5c;
+  --pb-accent-ink: #5e2246;
+  --pb-accent-soft: #f3e8ef;
+
+  --pb-pain: #b65a3c;   /* terracotta */
+  --pb-flow: #9b2d3f;   /* garnet */
+  --pb-mood: #2f4e8c;   /* sapphire */
+  --pb-energy: #3f5e55; /* jade */
+
+  --pb-urgent: #b42318;
+  --pb-urgent-soft: #fdecea;
+  --pb-soon: #9a5b00;
+  --pb-soon-soft: #fdf3e2;
+
+  --pb-shadow-card: 0 1px 2px rgba(28, 27, 26, 0.04), 0 8px 24px rgba(28, 27, 26, 0.06);
+  --pb-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--pb-canvas);
+  --color-surface: var(--pb-surface);
+  --color-ink: var(--pb-ink);
+  --color-whisper: var(--pb-whisper);
+  --color-hairline: var(--pb-hairline);
+  --color-accent: var(--pb-accent);
+  --color-accent-ink: var(--pb-accent-ink);
+  --color-accent-soft: var(--pb-accent-soft);
+  --color-pain: var(--pb-pain);
+  --color-flow: var(--pb-flow);
+  --color-mood: var(--pb-mood);
+  --color-energy: var(--pb-energy);
+  --color-urgent: var(--pb-urgent);
+  --color-urgent-soft: var(--pb-urgent-soft);
+  --color-soon: var(--pb-soon);
+  --color-soon-soft: var(--pb-soon-soft);
+  --font-sans: var(--font-inter);
+  --radius-pb-sm: 12px;
+  --radius-pb-md: 20px;
+  --radius-pb-lg: 28px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { background: var(--pb-canvas); }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--pb-canvas);
+  color: var(--pb-ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.15; font-weight: 600; }
+
+:focus-visible { outline: 2px solid var(--pb-accent); outline-offset: 3px; border-radius: 8px; }
+
+.skip-link {
+  position: absolute; left: 16px; top: -60px; z-index: 100;
+  background: var(--pb-ink); color: #fff; padding: 10px 16px; border-radius: 10px;
+}
+.skip-link:focus { top: 16px; }
+
+/* ── Cards ─────────────────────────────────────────────────────── */
+.pb-card {
+  background: var(--pb-surface);
+  border: 1px solid var(--pb-hairline);
+  border-radius: var(--radius-pb-lg);
+  box-shadow: var(--pb-shadow-card);
+}
+a.pb-card { transition: transform 0.25s var(--pb-ease), box-shadow 0.25s var(--pb-ease); }
+a.pb-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(28,27,26,.05), 0 14px 32px rgba(28,27,26,.09); }
+
+/* ── Buttons: step on hover, press on click ────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 22px; border-radius: 999px;
+  font-weight: 500; font-size: 16px; white-space: nowrap;
+  transition: transform 0.18s var(--pb-ease), background-color 0.18s, box-shadow 0.18s, color 0.18s;
+  cursor: pointer;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(1px) scale(0.98); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--pb-accent); color: #fff; box-shadow: 0 6px 16px -6px rgba(122, 46, 92, 0.55); }
+.btn-primary:hover { background: var(--pb-accent-ink); }
+.btn-quiet { background: var(--pb-surface); color: var(--pb-ink); border: 1px solid var(--pb-hairline); }
+.btn-quiet:hover { border-color: #d6d0c9; }
+.btn-danger { background: var(--pb-urgent); color: #fff; }
+
+/* Text links: underline draws on hover */
+.pb-link { color: var(--pb-accent); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .3s var(--pb-ease); }
+.pb-link:hover { background-size: 100% 1px; }
+
+/* ── Form fields ───────────────────────────────────────────────── */
+.field-label { display: block; font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+.field-hint { font-size: 14px; color: var(--pb-whisper); }
+.field {
+  width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px;
+  background: var(--pb-surface); border: 1px solid var(--pb-hairline); font-size: 16px;
+}
+.field:focus { outline: 2px solid var(--pb-accent); outline-offset: 1px; }
+.field-error { color: var(--pb-urgent); font-size: 14px; margin-top: 6px; }
+
+/* Range slider (log sheet) */
+input[type="range"].pb-range { width: 100%; accent-color: var(--pb-accent); height: 32px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
