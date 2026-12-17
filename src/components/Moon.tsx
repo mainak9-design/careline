@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export type MoonMood = "calm" | "glad" | "soft";
 
 const INK = "#7a5a3a";
@@ -8,16 +10,18 @@ const INK = "#7a5a3a";
  * Never shown on warning or consent screens.
  */
 export function Moon({ size = 72, className = "", mood = "calm" }: { size?: number; className?: string; mood?: MoonMood }) {
+  // A gradient id per moon: a moon hidden on phones must not take its gradient with it.
+  const g = `moon-g-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-hidden="true">
       <defs>
-        <radialGradient id="moon-g" cx="38%" cy="32%" r="75%">
+        <radialGradient id={g} cx="38%" cy="32%" r="75%">
           <stop offset="0%" stopColor="#fff8ec" />
           <stop offset="60%" stopColor="#f1dcc0" />
           <stop offset="100%" stopColor="#d9b98f" />
         </radialGradient>
       </defs>
-      <circle cx="50" cy="50" r="40" fill="url(#moon-g)" />
+      <circle cx="50" cy="50" r="40" fill={`url(#${g})`} />
       <circle cx="36" cy="40" r="6" fill="#e2c49c" opacity=".7" />
       <circle cx="62" cy="62" r="8" fill="#e2c49c" opacity=".55" />
       <circle cx="64" cy="34" r="3.5" fill="#e2c49c" opacity=".6" />
@@ -34,8 +38,10 @@ export function Moon({ size = 72, className = "", mood = "calm" }: { size?: numb
         </>
       ) : (
         <>
-          <path d="M38 56 Q42 60 46 56" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />
-          <path d="M54 56 Q58 60 62 56" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <g className="moon-blink">
+            <path d="M38 56 Q42 60 46 56" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M54 56 Q58 60 62 56" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          </g>
           {mood === "glad"
             ? <path d="M43 65 Q50 73 57 65" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
             : <path d="M45 66 Q50 70 55 66" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />}

@@ -113,6 +113,16 @@ a.pb-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(28,27,
 /* Range slider (log sheet) */
 input[type="range"].pb-range { width: 100%; accent-color: var(--pb-accent); height: 32px; }
 
+/* Feels like an app on phones: no grey tap flash, no rubber-band pull on the page. */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+button, .btn, nav a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* The moon blinks now and then. */
+.moon-blink { transform-box: fill-box; transform-origin: center; animation: moon-blink 5.5s infinite; }
+@keyframes moon-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.15); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .moon-blink { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

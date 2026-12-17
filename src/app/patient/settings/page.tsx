@@ -1,6 +1,7 @@
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { Enter } from "@/components/motion";
+import { ReplayIntro } from "@/components/IntroStory";
 import { loadPatientPlans, requireRole } from "@/lib/data";
 import { shortDate } from "@/lib/dates";
 import { DeleteData } from "./DeleteData";
@@ -27,6 +28,12 @@ export default async function Settings() {
             <ShareControls planId={p.id} status={p.share!.status} />
           </div>
         )) : <p className="text-whisper">No doctors connected. Nobody else can see your logs.</p>}
+      </section>
+
+      <section aria-labelledby="help-h" className="pb-card p-6 space-y-3">
+        <h2 id="help-h" className="text-[22px]">New to Careline?</h2>
+        <p className="text-whisper">A 25-second tour of the pebbles, your jar and sharing.</p>
+        <ReplayIntro />
       </section>
 
       <section aria-labelledby="data-h" className="pb-card p-6 space-y-4">

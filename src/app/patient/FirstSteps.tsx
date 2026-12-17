@@ -6,8 +6,8 @@ import type { DailyLog } from "@/lib/types";
 import { LogButton } from "./LogSheet";
 
 /** The first-run quest: three small steps, any order, no timer, nothing to fail. */
-export function FirstSteps({ name, logged, periodLogged, doctorConnected, recent, doctorName }: {
-  name: string; logged: boolean; periodLogged: boolean; doctorConnected: boolean; recent: DailyLog[]; doctorName: string | null;
+export function FirstSteps({ name, logged, periodLogged, doctorConnected, recent, doctorName, demo }: {
+  name: string; logged: boolean; periodLogged: boolean; doctorConnected: boolean; recent: DailyLog[]; doctorName: string | null; demo?: boolean;
 }) {
   const steps = [
     { id: "log", title: "Log your first day", whisper: "meet your four pebbles, about ten seconds", done: logged },
@@ -42,7 +42,7 @@ export function FirstSteps({ name, logged, periodLogged, doctorConnected, recent
             </div>
             <p className="text-[15px] text-whisper">{s.whisper}</p>
             {!s.done && (
-              s.id === "log" ? <LogButton existing={null} recent={recent} label="Start" firstTime logCount={0} doctorName={doctorName} />
+              s.id === "log" ? <LogButton existing={null} recent={recent} label="Start" firstTime logCount={0} doctorName={doctorName} demo={demo} />
               : <a href={s.id === "period" ? "#period" : "#connect"} className="btn btn-quiet w-full sm:w-auto">{s.id === "period" ? "Add a period" : "Enter a code"}</a>
             )}
           </li>

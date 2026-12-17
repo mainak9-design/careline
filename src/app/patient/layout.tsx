@@ -11,7 +11,7 @@ export default async function PatientLayout({ children }: { children: React.Reac
     <>
       <AnalyticsBoot userId={user.id} role="patient" />
       <AppHeader role="patient" name={profile.full_name} />
-      <main id="main" className="mx-auto max-w-5xl px-5 sm:px-8 pt-8 pb-28 sm:pb-16">{children}</main>
+      <main id="main" className="mx-auto max-w-5xl px-5 sm:px-8 pt-6 sm:pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-16">{children}</main>
     </>
   );
 }

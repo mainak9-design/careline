@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AnalyticsBoot } from "@/components/Analytics";
+import { PwaRegister } from "@/components/Pwa";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -14,9 +15,12 @@ export const metadata: Metadata = {
     description: "Ten seconds a day, a history your doctor has already read.",
     type: "website",
   },
+  applicationName: "Careline",
+  appleWebApp: { capable: true, title: "Careline", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: "#f6f4f1" };
+export const viewport: Viewport = { themeColor: "#f6f4f1", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -24,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh">
         <a href="#main" className="skip-link">Skip to content</a>
         <AnalyticsBoot />
+        <PwaRegister />
         {children}
       </body>
     </html>

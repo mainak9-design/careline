@@ -14,8 +14,8 @@ export function Reveal({ children, delay = 0, className = "", as = "div" }: {
   return (
     <M className={className}
       initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, amount: 0.3 }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none", transform: "none" } }}
+      viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.6, ease: EASE, delay }}>
       {children}
     </M>
@@ -29,7 +29,7 @@ export function Enter({ children, delay = 0, className = "" }: { children: React
   return (
     <motion.div className={className}
       initial={{ opacity: 0, y: 18, filter: "blur(12px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none", transform: "none" } }}
       transition={{ duration: 0.75, ease: EASE, delay }}>
       {children}
     </motion.div>

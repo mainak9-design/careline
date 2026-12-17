@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -15,21 +16,35 @@ import { METRICS, SIGNS, SIGN_LABELS, type DailyLog, type Metric, type Sign } fr
 
 type Values = Partial<Record<Metric, number | null>>;
 
-type SheetProps = { existing: DailyLog | null; recent: DailyLog[]; firstTime: boolean; logCount: number; doctorName: string | null };
+type SheetProps = { existing: DailyLog | null; recent: DailyLog[]; firstTime: boolean; logCount: number; doctorName: string | null; demo?: boolean; preselect?: Metric | null };
 
-export function LogButton({ existing, label, recent = [], firstTime = false, logCount = 0, doctorName = null }: {
-  existing: DailyLog | null; label: string; recent?: DailyLog[]; firstTime?: boolean; logCount?: number; doctorName?: string | null;
-}) {
-  const [open, setOpen] = useState(false);
+type TriggerProps = {
+  existing: DailyLog | null; recent?: DailyLog[]; firstTime?: boolean; logCount?: number; doctorName?: string | null; demo?: boolean;
+};
+
+/** The log sheet's owner: renders the sheet in a portal on <body>, so no animated ancestor can trap it. */
+export function useLogSheet(p: TriggerProps) {
+  const [open, setOpen] = useState<false | { preselect: Metric | null }>(false);
+  const sheet = (
+    <AnimatePresence>
+      {open && <LogSheet existing={p.existing} recent={p.recent ?? []} firstTime={!!p.firstTime} logCount={p.logCount ?? 0}
+        doctorName={p.doctorName ?? null} demo={p.demo} preselect={open.preselect} onClose={() => setOpen(false)} />}
+    </AnimatePresence>
+  );
+  return { openSheet: (preselect: Metric | null = null) => setOpen({ preselect }), sheet };
+}
+
+export function LogButton({ label, ...p }: TriggerProps & { label: string }) {
+  const { openSheet, sheet } = useLogSheet(p);
   return (
     <>
-      <button className="btn btn-primary w-full sm:w-auto" onClick={() => setOpen(true)}>{label}</button>
-      <AnimatePresence>{open && <LogSheet existing={existing} recent={recent} firstTime={firstTime} logCount={logCount} doctorName={doctorName} onClose={() => setOpen(false)} />}</AnimatePresence>
+      <button className="btn btn-primary w-full sm:w-auto" onClick={() => openSheet()}>{label}</button>
+      {sheet}
     </>
   );
 }
 
-function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }: SheetProps & { onClose: () => void }) {
+function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, preselect, onClose }: SheetProps & { onClose: () => void }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const t = today();
@@ -37,7 +52,11 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }
   const [date, setDate] = useState(t);
   const pick = (d: string) => (d === t ? existing : null) ?? recent.find((l) => l.log_date === d) ?? null;
   const fromLog = (l: DailyLog | null): Values => Object.fromEntries(METRICS.map((m) => [m, l?.[m] ?? null]));
-  const [values, setValues] = useState<Values>(fromLog(pick(t)));
+  const [values, setValues] = useState<Values>(() => {
+    const v = fromLog(pick(t));
+    if (preselect && (v[preselect] === null || v[preselect] === undefined)) v[preselect] = 5;
+    return v;
+  });
   const [signs, setSigns] = useState<Sign[]>(pick(t)?.signs ?? []);
   const [note, setNote] = useState(pick(t)?.note ?? "");
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
@@ -66,10 +85,10 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }
   function submit() {
     setError(null);
     start(async () => {
-      const res = await saveLog({ log_date: date, values, signs, note });
+      const res = demo ? { ok: true as const, error: undefined, field: undefined } : await saveLog({ log_date: date, values, signs, note });
       if (!res.ok) { setError({ text: res.error ?? "Something went wrong. Retry.", field: res.field }); return; }
       track("log_saved", { role: "patient" });
-      router.refresh();
+      if (!demo) router.refresh();
       if (signs.includes("unwell")) { setUrgent(true); return; }
       const count = hasPrevious ? logCount : logCount + 1;
       const milestone = !hasPrevious && count === 1 ? "First pebble" : !hasPrevious && count === 7 ? "A week of you" : null;
@@ -80,8 +99,8 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }
     });
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
       <motion.div className="absolute inset-0 bg-ink/30" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
       <motion.div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="log-title"
         className="relative w-full sm:max-w-xl max-h-[92dvh] overflow-y-auto bg-surface rounded-t-[28px] sm:rounded-[28px] shadow-2xl outline-none"
@@ -166,12 +185,16 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }
                 {METRICS.map((m) => {
                   const on = values[m] !== null && values[m] !== undefined;
                   return (
-                    <button type="button" key={m} aria-pressed={on}
+                    <motion.button type="button" key={m} aria-pressed={on}
                       onClick={() => setValues((v) => ({ ...v, [m]: on ? null : 5 }))}
-                      className={`flex flex-col items-center gap-2 rounded-[20px] py-3 transition-all duration-200 hover:-translate-y-0.5 ${on ? "bg-accent-soft ring-2 ring-accent" : "hover:bg-canvas"}`}>
-                      <MetricPebble metric={m} size={48} />
+                      whileHover={reduce ? undefined : { y: -4 }} whileTap={reduce ? undefined : { scale: 0.9 }}
+                      className={`flex flex-col items-center gap-2 rounded-[20px] py-3 transition-colors duration-200 ${on ? "bg-accent-soft ring-2 ring-accent" : "hover:bg-canvas"}`}>
+                      <motion.span animate={on && !reduce ? { rotate: [0, -14, 10, -4, 0], scale: [1, 1.18, 0.96, 1.04, 1] } : { rotate: 0, scale: 1 }}
+                        transition={{ duration: 0.55 }}>
+                        <MetricPebble metric={m} size={48} />
+                      </motion.span>
                       <span className="text-[14px] font-medium">{METRIC_META[m].label}</span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -215,6 +238,7 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, onClose }
           </form>
         )}
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   );
 }
