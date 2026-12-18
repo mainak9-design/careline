@@ -20,18 +20,23 @@ export function demoPatient(state: "new" | "joined" | "active" = "active", share
     { id: "p2", start_date: addDays(t, -18), end_date: addDays(t, -13) },
   ];
   const logs: DailyLog[] = [];
-  for (let i = 44; i >= 1; i--) {
-    if (i % 6 === 0 || i % 11 === 0) continue; // missed days
+  // A realistic shape: cramps and flow peak on days 1–2 and taper; mood and energy dip in the week
+  // before a period, and energy is low on heavy days. Small day-to-day wobble so it never looks drawn.
+  const PAIN = [7, 6, 4, 3, 2, 1], FLOW = [7, 6, 4, 3, 2, 1], ENERGY = [3, 3, 4, 5, 5, 6], MOOD = [5, 5, 6, 6, 7, 7];
+  for (let i = 50; i >= 1; i--) {
     const d = addDays(t, -i);
-    const inPeriod = periods.some((p) => d >= p.start_date && d <= p.end_date!);
-    const wave = Math.round(3 + 2 * Math.sin(i / 3));
+    const p = periods.find((x) => d >= x.start_date && d <= x.end_date!);
+    if (!p && (i % 6 === 0 || i % 11 === 0)) continue; // missed days, never during a period
+    const pd = p ? Math.round((Date.parse(d) - Date.parse(p.start_date)) / 864e5) : -1;
+    const preWeek = periods.some((x) => d < x.start_date && d >= addDays(x.start_date, -7));
+    const w = (i * 7) % 3 - 1; // -1, 0 or 1
     logs.push({
       id: `l${i}`, log_date: d,
-      pain: inPeriod ? Math.min(9, wave + 4) : Math.max(0, wave - 1),
-      flow: inPeriod ? 5 + (i % 3) : i % 4 === 0 ? 1 : 0,
-      mood: inPeriod ? 4 : 6 + (i % 3),
-      energy: inPeriod ? 3 : 5 + (i % 3),
-      signs: i === 16 ? ["between"] : [], note: i === 15 ? "Cramps eased after lunch." : null,
+      pain: p ? PAIN[pd] : preWeek ? 3 + (w > 0 ? 1 : 0) : Math.max(0, 1 + w),
+      flow: p ? FLOW[pd] : i === 30 ? 1 : 0,
+      mood: p ? MOOD[pd] : preWeek ? 4 + (w > 0 ? 1 : 0) : 7 + w,
+      energy: p ? ENERGY[pd] : preWeek ? 4 + (w < 0 ? -1 : 0) : 6 + w,
+      signs: i === 30 ? ["between"] : [], note: i === 17 ? "Cramps eased after lunch with a hot water bottle." : i === 21 ? "Snappy and teary today, felt bloated." : null,
     } as DailyLog);
   }
   const plans = [{

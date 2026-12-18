@@ -3,7 +3,9 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PlayIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
-import { Reveal } from "@/components/motion";
+import { Float, Reveal } from "@/components/motion";
+import { PebbleGuide } from "@/components/Engage";
+import { PebbleWoman } from "@/components/PebbleWoman";
 import { MetricPebble } from "@/components/Pebble";
 import { ShortPlayer } from "@/components/ShortPlayer";
 import { track } from "@/lib/analytics";
@@ -20,9 +22,12 @@ export function LearnView() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-[34px] sm:text-[44px]">Learn</h1>
-        <p className="text-whisper text-[17px] mt-1">Short, plain answers about periods, PCOS and your changing body.</p>
+      <div className="flex items-end justify-between gap-6">
+        <div>
+          <h1 className="text-[34px] sm:text-[44px]">Learn</h1>
+          <p className="text-whisper text-[17px] mt-1">Short, plain answers about periods, PCOS and your changing body.</p>
+        </div>
+        <Float className="shrink-0"><PebbleWoman size={68} pose="wave" hair="short" tone={3} dress="mood" /></Float>
       </div>
 
       <section aria-labelledby="shorts-h">
@@ -43,6 +48,8 @@ export function LearnView() {
           ))}
         </ul>
       </section>
+
+      <PebbleGuide />
 
       <section aria-labelledby="videos-h">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-3">

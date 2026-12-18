@@ -6,9 +6,12 @@ import { ArrowRight01Icon, BubbleChatIcon, Cancel01Icon, FileDownloadIcon, Idea0
 import { communityActivity, myReminder, removeReminder, saveReminder, testReminder } from "@/app/engage-actions";
 import { track } from "@/lib/analytics";
 import type { Insight } from "@/lib/insights";
+import { METRIC_GUIDE } from "@/lib/metric-guide";
 import type { Pattern } from "@/lib/patterns";
+import { METRICS, type Metric } from "@/lib/types";
 import { Icon } from "./Icon";
-import { MetricPebble } from "./Pebble";
+import { MetricPebble, METRIC_META } from "./Pebble";
+import { PebbleWoman } from "./PebbleWoman";
 
 const noop = () => () => {};
 
@@ -58,12 +61,82 @@ export function PatternCards({ patterns, compact = false, doctor = false }: { pa
           <motion.li key={p.id} className="flex items-start gap-3 rounded-[16px] bg-canvas p-4"
             initial={reduce ? false : { opacity: 0, x: -12 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12 }}>
             <MetricPebble metric={p.metric} size={30} />
-            <div><p className="font-semibold">{p.title}</p><p className="text-[14px] text-whisper">{p.detail}</p></div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{p.title}</p><p className="text-[14px] text-whisper">{p.detail}</p>
+              {!doctor && <PatternWhy pattern={p} />}
+            </div>
           </motion.li>
         ))}
       </ul>
       {!compact && <p className="text-[13px] text-whisper mt-3">{voiceNote}</p>}
     </div>
+  );
+}
+
+function PatternWhy({ pattern }: { pattern: Pattern }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden text-[14px] mt-2 border-l-[3px] pl-3" style={{ borderColor: METRIC_META[pattern.metric].colour }}>
+            {pattern.why}
+          </motion.p>
+        )}
+      </AnimatePresence>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="pb-link text-[14px] font-medium mt-1 min-h-10">
+        {open ? "Hide" : "Why this can happen"}
+      </button>
+    </>
+  );
+}
+
+/* ---------------- know your pebbles ---------------- */
+
+export function PebbleGuide({ initial = "pain" }: { initial?: Metric }) {
+  const [m, setM] = useState<Metric>(initial);
+  const reduce = useReducedMotion();
+  const g = METRIC_GUIDE[m];
+  const meta = METRIC_META[m];
+  return (
+    <section aria-labelledby="guide-h" className="pb-card p-5 sm:p-7">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="guide-h" className="text-[22px]">Know your pebbles</h2>
+          <p className="text-whisper text-[15px]">what each one tracks, why it changes, and when to see a doctor</p>
+        </div>
+        <PebbleWoman size={54} pose="hold" hair="long" tone={1} dress="plum" hold={m} className="shrink-0 -mt-1" />
+      </div>
+      <div className="grid grid-cols-4 gap-2 mt-5" role="group" aria-label="Choose a pebble">
+        {METRICS.map((k) => (
+          <button key={k} onClick={() => setM(k)} aria-pressed={m === k}
+            className={`flex flex-col items-center gap-1.5 rounded-[18px] py-2.5 transition-colors ${m === k ? "bg-accent-soft ring-2 ring-accent" : "hover:bg-canvas"}`}>
+            <MetricPebble metric={k} size={38} />
+            <span className="text-[13px] font-medium">{METRIC_META[k].label}</span>
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={m} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -6 }} transition={{ duration: 0.22 }} className="mt-5">
+          <p className="text-[16px]"><span className="font-semibold" style={{ color: meta.colour }}>{meta.label}</span> · {g.tracks}</p>
+          <div className="grid lg:grid-cols-3 gap-3 mt-4">
+            {([["Why it changes", g.why, "bg-canvas"], ["What may help", g.helps, "bg-canvas"], ["Talk to a doctor if", g.doctor, "bg-soon-soft"]] as const).map(([h, items, bg]) => (
+              <div key={h} className={`rounded-[18px] p-4 ${bg}`}>
+                <h3 className="text-[15px] font-semibold">{h}</h3>
+                <ul className="mt-2 space-y-2 text-[14px]">
+                  {items.map((t) => <li key={t} className="flex gap-2"><span className="mt-[7px] size-1.5 rounded-full shrink-0" style={{ background: meta.colour }} />{t}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="text-[13px] text-whisper mt-3">
+            General information, not a diagnosis. Sources:{" "}
+            {g.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="pb-link">{s.name}</a></span>)}.
+          </p>
+        </motion.div>
+      </AnimatePresence>
+    </section>
   );
 }
 

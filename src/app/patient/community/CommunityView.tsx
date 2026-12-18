@@ -9,6 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { MetricPebble } from "@/components/Pebble";
+import { PebbleCircle } from "@/components/PebbleWoman";
 import { track } from "@/lib/analytics";
 import { blockedReason, needsCare, when } from "@/lib/community-rules";
 import type { Community, Post, Reply } from "@/lib/community-types";
@@ -76,9 +77,12 @@ export function CommunityView({ communities, posts: initial, handle, slug = null
         </div>
       ) : (
         <div>
-          <h1 className="text-[34px] sm:text-[44px]">Community</h1>
-          <p className="text-whisper text-[17px] mt-1 flex items-center gap-1.5 flex-wrap">
-            <Icon icon={Shield01Icon} size={18} /><span>Anonymous and kind. Here you&apos;re <span className="font-semibold text-ink">{handle}</span>.</span>
+          <div className="flex items-end justify-between gap-4">
+            <h1 className="text-[34px] sm:text-[44px]">Community</h1>
+            <PebbleCircle size={50} className="shrink-0" />
+          </div>
+          <p className="text-whisper text-[17px] mt-1 flex items-start gap-1.5">
+            <Icon icon={Shield01Icon} size={18} className="mt-[3px] shrink-0" /><span>Anonymous and kind. Here you&apos;re <span className="font-semibold text-ink">{handle}</span>.</span>
           </p>
           {demo && <p className="text-[13px] text-whisper mt-1">Demo: these communities and posts are fictional.</p>}
         </div>
