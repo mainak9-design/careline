@@ -42,7 +42,7 @@ export default function DemoSettings() {
           <h2 className="text-[22px]">Your data</h2>
           <p className="text-whisper">Download everything as a file, or delete it all. Turned off in the demo.</p>
           <div className="flex flex-wrap gap-2">
-            <span className="btn btn-quiet opacity-60" aria-disabled="true"><Icon icon={Download01Icon} size={18} />Download my data</span>
+            <span className="btn btn-quiet opacity-60" aria-disabled="true"><Icon icon={Download01Icon} size={18} />Download all my data (JSON)</span>
             <span className="btn btn-quiet text-urgent opacity-60" aria-disabled="true">Delete my data</span>
           </div>
         </section>

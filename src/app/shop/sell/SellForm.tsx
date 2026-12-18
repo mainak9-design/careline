@@ -67,7 +67,7 @@ export function SellForm() {
       {state.error && !state.field && <p role="alert" className="field-error">{state.error}</p>}
       {state.error && state.field && <p role="alert" className="sr-only">{state.error}</p>}
       <button className="btn btn-primary w-full sm:w-auto" disabled={pending}>{pending ? "Sending…" : "Send to Careline"}</button>
-      <p className="text-[13px] text-whisper">We use these details only to reply about selling on Careline.</p>
+      <p className="text-[13px] text-whisper">We use these details only to reply about selling on Careline. See our <Link href="/privacy" className="pb-link">Privacy policy</Link> and <Link href="/terms" className="pb-link">Terms</Link>.</p>
     </form>
   );
 }

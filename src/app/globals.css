@@ -130,3 +130,7 @@ html.in-frame::-webkit-scrollbar { display: none; }
   .moon-blink { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Legal pages: readable lists and links inside prose */
+.legal ul { list-style: disc; padding-left: 1.25rem; display: grid; gap: .35rem; }
+.legal a { color: var(--pb-accent); text-decoration: underline; text-underline-offset: 3px; }

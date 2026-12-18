@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { Enter } from "@/components/motion";
@@ -45,8 +46,9 @@ export default async function Settings() {
       <section aria-labelledby="data-h" className="pb-card p-6 space-y-4">
         <h2 id="data-h" className="text-[22px]">Your data</h2>
         <div className="flex gap-2 flex-wrap"><DownloadSummary href="/patient/summary" />
-        <a href="/patient/export" className="btn btn-quiet" download><Icon icon={Download01Icon} size={18} />Download my data (CSV)</a></div>
+        <a href="/patient/export" className="btn btn-quiet" download><Icon icon={Download01Icon} size={18} />Download all my data (JSON)</a></div>
         <DeleteData />
+        <p className="text-[14px] text-whisper">How we handle your data: <Link href="/privacy" className="pb-link">Privacy policy</Link> · <Link href="/terms" className="pb-link">Terms</Link></p>
       </section>
     </div>
   );

@@ -4,7 +4,7 @@ import { Wordmark } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
-import { PebbleWoman } from "@/components/PebbleWoman";
+import { PebbleCircle, PebbleWoman } from "@/components/PebbleWoman";
 import { CountUp, Enter, Float, Reveal, Scribble } from "@/components/motion";
 import { getSession } from "@/lib/data";
 import { METRICS } from "@/lib/types";
@@ -26,7 +26,7 @@ const WOMEN: { w: string; hide?: boolean; props: React.ComponentProps<typeof Peb
   { w: "w-[54px] sm:w-[84px] lg:w-[120px]", hide: false, props: { pose: "wave", hair: "long", tone: 6, dress: "energy" } },
   { w: "w-[52px] sm:w-[80px] lg:w-[114px]", hide: true, props: { pose: "hold", hair: "bun", hairColour: "grey", glasses: true, tone: 4, dress: "plum", hold: "pain" } },
 ];
-const STAGES = ["First periods", "Heavy or painful periods", "PCOS & PCOD", "Endometriosis", "After pregnancy", "Perimenopause"];
+const STAGES = ["Irregular cycles", "Heavy or painful periods", "PCOS & PCOD", "Endometriosis", "After pregnancy", "Perimenopause"];
 
 export default async function Landing(props: PageProps<"/">) {
   const sp = await props.searchParams;
@@ -111,6 +111,46 @@ export default async function Landing(props: PageProps<"/">) {
           </Enter>
         </section>
 
+        {/* Three things */}
+        <section aria-labelledby="three-h" className="mx-auto max-w-6xl px-5 sm:px-8 py-16 sm:py-24">
+          <Reveal className="max-w-2xl">
+            <p className="text-accent font-semibold">What Careline does</p>
+            <h2 id="three-h" className="text-[36px] sm:text-[48px] leading-[1.05] mt-2">Track. Understand. Feel supported.</h2>
+          </Reveal>
+          <ol className="grid md:grid-cols-3 gap-4 mt-10">
+            <Reveal as="li" className="pb-card p-7 flex flex-col">
+              <div className="h-[120px] flex items-center gap-2" aria-hidden="true">
+                {METRICS.map((m, i) => <Float key={m} delay={i * 0.3}><MetricPebble metric={m} size={46} /></Float>)}
+              </div>
+              <p className="text-[13px] font-semibold text-whisper mt-2">1 · Track</p>
+              <h3 className="text-[22px] font-semibold mt-1">Ten seconds a day</h3>
+              <p className="text-whisper mt-2">Four pebbles for pain, flow, mood and energy, plus any warning signs. Miss a day and nothing breaks.</p>
+            </Reveal>
+            <Reveal as="li" delay={0.08} className="pb-card p-7 flex flex-col">
+              <div className="h-[120px] flex items-center" aria-hidden="true">
+                <div className="w-full rounded-[16px] bg-canvas p-4 flex items-start gap-3">
+                  <MetricPebble metric="pain" size={30} />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[15px] leading-snug">Your pain tends to peak around day 1</p>
+                    <p className="text-[13px] text-accent font-medium mt-1">Why this can happen</p>
+                  </div>
+                </div>
+              </div>
+              <p className="text-[13px] font-semibold text-whisper mt-2">2 · Understand</p>
+              <h3 className="text-[22px] font-semibold mt-1">Patterns, in plain words</h3>
+              <p className="text-whisper mt-2">Careline spots patterns in your own logs and explains them, with short guides and trusted NHS and Mayo Clinic videos.</p>
+            </Reveal>
+            <Reveal as="li" delay={0.16} className="pb-card p-7 flex flex-col">
+              <div className="h-[120px] flex items-end" aria-hidden="true">
+                <PebbleCircle size={64} />
+              </div>
+              <p className="text-[13px] font-semibold text-whisper mt-2">3 · Feel supported</p>
+              <h3 className="text-[22px] font-semibold mt-1">You&apos;re not on your own</h3>
+              <p className="text-whisper mt-2">An anonymous, moderated community, gentle reminders, and a summary your doctor reads before you sit down.</p>
+            </Reveal>
+          </ol>
+        </section>
+
         {/* Every woman */}
         <section aria-labelledby="every-h" className="mx-auto max-w-6xl px-5 sm:px-8 py-16 sm:py-24">
           <div className="relative overflow-hidden rounded-[36px] px-6 sm:px-12 pt-14 sm:pt-20 pb-10 sm:pb-14 text-center"
@@ -118,7 +158,7 @@ export default async function Landing(props: PageProps<"/">) {
             <Reveal className="max-w-2xl mx-auto">
               <p className="text-accent font-semibold">For every woman</p>
               <h2 id="every-h" className="text-[34px] sm:text-[52px] leading-[1.05] mt-2">Every shade, every stage, every cycle.</h2>
-              <p className="text-[18px] sm:text-[19px] text-whisper mt-4">From a first period to perimenopause, from PCOS to cramps that stop your day. Careline listens the same way to every woman, and keeps her story in her own words.</p>
+              <p className="text-[18px] sm:text-[19px] text-whisper mt-4">From irregular cycles to perimenopause, from PCOS to cramps that stop your day. Careline listens the same way to every woman, and keeps her story in her own words.</p>
             </Reveal>
             <div className="relative mt-12 sm:mt-14" aria-hidden="true">
               {/* soft shore they stand on */}
@@ -136,6 +176,7 @@ export default async function Landing(props: PageProps<"/">) {
             <ul className="mt-9 flex flex-wrap justify-center gap-2">
               {STAGES.map((t) => <li key={t} className="rounded-full bg-white/80 px-4 py-2 text-[14px] sm:text-[15px] font-medium shadow-[0_1px_2px_rgba(28,27,26,.06)]">{t}</li>)}
             </ul>
+            <p className="text-[14px] text-whisper mt-5">Careline is for women 18 and over for now. A version for teens, with a parent&apos;s consent, will come later.</p>
           </div>
         </section>
 
@@ -247,7 +288,7 @@ export default async function Landing(props: PageProps<"/">) {
       <footer className="border-t border-hairline">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-10 flex flex-col sm:flex-row gap-4 justify-between text-[14px] text-whisper">
           <p>Careline is a symptom diary, not medical advice. In an emergency, call 112.</p>
-          <p className="flex flex-wrap gap-x-4 gap-y-1"><Link href="/shop" className="pb-link">Shop</Link><Link href="/shop/sell" className="pb-link">Sell with Careline</Link><span>A Week 5 case-study product · synthetic data only</span></p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1"><Link href="/shop" className="pb-link">Shop</Link><Link href="/shop/sell" className="pb-link">Sell with Careline</Link><Link href="/privacy" className="pb-link">Privacy</Link><Link href="/terms" className="pb-link">Terms</Link><span>A Week 5 case-study product · synthetic data only</span></p>
         </div>
       </footer>
     </>

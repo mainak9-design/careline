@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/Brand";
 import { GoogleButton } from "@/components/GoogleButton";
@@ -27,7 +28,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
         </p>
         <GoogleButton next={next} />
         {sp.error === "signin" && <p role="alert" className="field-error mt-4">Sign-in didn&apos;t finish. Please try again.</p>}
-        <p className="text-[14px] text-whisper mt-8">By continuing you agree that Careline is a symptom diary, not medical advice. In an emergency call 112.</p>
+        <p className="text-[14px] text-whisper mt-8">By continuing you agree to the <Link href="/terms" className="pb-link">Terms</Link> and <Link href="/privacy" className="pb-link">Privacy policy</Link>. Careline is a symptom diary, not medical advice. In an emergency call 112.</p>
       </Enter>
     </main>
   );

@@ -15,7 +15,7 @@ import { SHORTS, VIDEOS, type Short } from "@/lib/learn";
 
 const TOPICS = ["All", ...Array.from(new Set(VIDEOS.map((v) => v.topic)))];
 
-export function LearnView() {
+export function LearnView({ base = "" }: { base?: string }) {
   const [open, setOpen] = useState<Short | null>(null);
   const [topic, setTopic] = useState("All");
   const [playing, setPlaying] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function LearnView() {
 
       <PebbleGuide />
 
-      <Link href="/shop" className="group pb-card p-5 sm:p-6 flex items-center gap-4 sm:gap-6 transition-transform hover:-translate-y-0.5">
+      <Link href={`${base}/patient/learn/shop`} className="group pb-card p-5 sm:p-6 flex items-center gap-4 sm:gap-6 transition-transform hover:-translate-y-0.5">
         <span className="flex -space-x-5 shrink-0" aria-hidden="true">
           <ProductArt kind="bag" size={64} /><ProductArt kind="cup" size={58} />
         </span>

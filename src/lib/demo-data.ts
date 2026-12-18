@@ -33,10 +33,10 @@ export function demoPatient(state: "new" | "joined" | "active" = "active", share
     logs.push({
       id: `l${i}`, log_date: d,
       pain: p ? PAIN[pd] : preWeek ? 3 + (w > 0 ? 1 : 0) : Math.max(0, 1 + w),
-      flow: p ? FLOW[pd] : i === 30 ? 1 : 0,
+      flow: p ? FLOW[pd] : i === 29 ? 1 : 0,
       mood: p ? MOOD[pd] : preWeek ? 4 + (w > 0 ? 1 : 0) : 7 + w,
       energy: p ? ENERGY[pd] : preWeek ? 4 + (w < 0 ? -1 : 0) : 6 + w,
-      signs: i === 30 ? ["between"] : [], note: i === 17 ? "Cramps eased after lunch with a hot water bottle." : i === 21 ? "Snappy and teary today, felt bloated." : null,
+      signs: i === 29 ? ["between"] : [], note: i === 17 ? "Cramps eased after lunch with a hot water bottle." : i === 21 ? "Snappy and teary today, felt bloated." : null,
     } as DailyLog);
   }
   const plans = [{

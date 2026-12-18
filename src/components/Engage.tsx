@@ -7,6 +7,7 @@ import { communityActivity, myReminder, removeReminder, saveReminder, testRemind
 import { track } from "@/lib/analytics";
 import type { Insight } from "@/lib/insights";
 import { METRIC_GUIDE } from "@/lib/metric-guide";
+import { CLINICAL_REVIEW, reviewLabel } from "@/lib/review";
 import type { Pattern } from "@/lib/patterns";
 import { METRICS, type Metric } from "@/lib/types";
 import { Icon } from "./Icon";
@@ -34,6 +35,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                 <p className="text-[15px] mt-2">{insight.body}</p>
                 <p className="text-[15px] mt-2 rounded-[14px] bg-canvas p-3">{insight.tip}</p>
+                <p className="mt-2"><ReviewTag /></p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -43,6 +45,16 @@ export function InsightCard({ insight }: { insight: Insight }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** A small honest tag on health text: pending until a clinician has reviewed it. */
+export function ReviewTag({ className = "" }: { className?: string }) {
+  const done = !!CLINICAL_REVIEW.by;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium ${done ? "bg-[color-mix(in_srgb,var(--pb-energy)_12%,white)] text-energy" : "bg-soon-soft text-soon"} ${className}`}>
+      <span className={`size-1.5 rounded-full ${done ? "bg-energy" : "bg-soon"}`} />{reviewLabel()}
+    </span>
   );
 }
 
@@ -79,10 +91,10 @@ function PatternWhy({ pattern }: { pattern: Pattern }) {
     <>
       <AnimatePresence initial={false}>
         {open && (
-          <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden text-[14px] mt-2 border-l-[3px] pl-3" style={{ borderColor: METRIC_META[pattern.metric].colour }}>
-            {pattern.why}
-          </motion.p>
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <p className="text-[14px] mt-2 border-l-[3px] pl-3" style={{ borderColor: METRIC_META[pattern.metric].colour }}>{pattern.why}</p>
+            <p className="mt-2"><ReviewTag /></p>
+          </motion.div>
         )}
       </AnimatePresence>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="pb-link text-[14px] font-medium mt-1 min-h-10">
@@ -130,7 +142,8 @@ export function PebbleGuide({ initial = "pain" }: { initial?: Metric }) {
               </div>
             ))}
           </div>
-          <p className="text-[13px] text-whisper mt-3">
+          <div className="mt-3"><ReviewTag /></div>
+          <p className="text-[13px] text-whisper mt-2">
             General information, not a diagnosis. Sources:{" "}
             {g.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="pb-link">{s.name}</a></span>)}.
           </p>
