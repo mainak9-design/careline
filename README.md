@@ -24,6 +24,7 @@ Live: https://careline-pink.vercel.app · Demo (no sign-in): https://careline-pi
 | Marks it reviewed, with an optional note | Sees "Dr … reviewed your log"; pauses, stops, downloads or deletes her data |
 | Downloads a one-page PDF summary | Adds period details (pad/cup changes, clots, pain relief) and extra signs (acne, hair, bloating…) |
 | Sees a "large clots" flag when it applies | Gets early rewards: first-pattern progress, "your first week", "your period, in numbers" |
+| Sees her lab values next to her pebbles, in the summary and the PDF | Adds a lab report (photo or PDF): read on her phone, she checks the values, keeps the original only if she ticks the box |
 
 Also for patients: anonymous **Community** (posts, replies, "me too", reports, Question of the week), **Learn** (explainers and trusted videos, NHS-sourced "why" notes), daily **reminders** (web push or a calendar file), and a **Shop** shelf (coming soon; vendors verified and products tested before listing) with a seller enquiry form that takes up to 4 private photos.
 
@@ -34,6 +35,7 @@ Also for patients: anonymous **Community** (posts, replies, "me too", reports, Q
 - **Supabase**: Postgres with Row Level Security + Google sign-in
 - **PostHog** product analytics (optional; events carry no health data)
 - **Vercel** hosting, **GitHub** source
+- **Tesseract.js** (on-device OCR) and **pdf.js** (PDF text) to read lab reports in the browser; no AI service, no API key
 
 Design language: **Pebble** — warm canvas, one idea per screen, quiet type, tactile pebbles, a moon companion,
 blur-in / count-up / spring motion, calm zones with no motion on warnings and consent.
@@ -51,6 +53,7 @@ You need free accounts on Supabase, Google Cloud, Vercel and (optionally) PostHo
    2. [`supabase/002_community_reminders.sql`](supabase/002_community_reminders.sql): community and reminders
    3. [`supabase/003_shop.sql`](supabase/003_shop.sql): seller enquiries
    4. [`supabase/004_richer_logs_seller_photos.sql`](supabase/004_richer_logs_seller_photos.sql): period details, extra signs, private `seller-uploads` bucket
+   5. [`supabase/005_lab_reports.sql`](supabase/005_lab_reports.sql): lab report values, private `lab-reports` bucket (originals she chose to keep)
 
    Each file is safe to run again.
 
@@ -87,7 +90,7 @@ Create a PostHog project and add `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POS
 Without a key, analytics stays off. Events: `signed_in`, `role_selected`, `plan_created`, `invite_shared`,
 `invite_accepted`, `sharing_*`, `log_saved`, `period_saved`, `timeline_viewed`, `summary_opened`,
 `summary_reviewed`, `data_deleted`, plus community (`post_created`, `content_reported`, `qotw_answer`…), reminders
-(`reminder_on`, `reminder_calendar`), `pdf_downloaded` and shop (`shop_viewed`, `shop_link_opened`, `seller_enquiry_sent`).
+(`reminder_on`, `reminder_calendar`), `pdf_downloaded` and shop (`shop_viewed`, `shop_link_opened`, `seller_enquiry_sent`) and lab reports (`report_scanned`, `report_saved`, `report_deleted`; counts only, never values).
 Anonymous id and role only; autocapture and session recording are off. Full list: `src/lib/analytics.ts`.
 
 ## Security model
@@ -96,6 +99,7 @@ Anonymous id and role only; autocapture and session recording are off. Full list
 - A doctor can read a patient's logs **only while an active share exists** for that doctor (checked in the database, not the UI).
 - Joining, sharing changes and data deletion run through `security definer` functions, so nobody can repoint a share.
 - Invite codes: 6 characters, single use, expire after 7 days.
+- Lab reports are read on her device (OCR or the PDF's own text); only the values she confirms are sent. The original is uploaded only if she ticks the consent box, to a private bucket her doctor can open only while sharing is active (60-second signed links). Careline uses the lab's own printed range and adds none of its own.
 
 ## Project map
 
@@ -110,6 +114,8 @@ src/lib/early.ts            early rewards (first week, period in numbers, patter
 src/lib/community-prompts.ts  Question of the week, count thresholds
 src/app/shop/*              shop shelf and seller enquiry form (photo upload)
 src/app/api/reminder        daily reminder as a calendar (.ics) file
+src/lib/labs.ts             lab tests, report text reader, misread checks, values next to pebbles
+src/app/patient/reports/*   add a report (on-device OCR / PDF), check values, consent to keep the original
 src/components/*            Pebble design system: pebbles, moon, motion, cards, LogoMark, journey women
 ```
 

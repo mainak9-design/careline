@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { loadHealth, requireRole } from "@/lib/data";
+import { loadHealth, loadLabs, requireRole } from "@/lib/data";
 import type { Plan, ShareStatus } from "@/lib/types";
 import { PlanView } from "./PlanView";
 
@@ -19,6 +19,7 @@ export default async function PlanPage(props: PageProps<"/doctor/plans/[id]">) {
   const status = (share?.status ?? null) as ShareStatus | null;
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
-  const health = status === "active" && plan.patient_id ? await loadHealth(supabase, plan.patient_id) : { logs: [], periods: [] };
-  return <PlanView plan={plan} status={status} reviews={reviews} logs={health.logs} periods={health.periods} origin={origin} />;
+  const shared = status === "active" && plan.patient_id;
+  const [health, labs] = shared ? await Promise.all([loadHealth(supabase, plan.patient_id!), loadLabs(supabase, plan.patient_id!)]) : [{ logs: [], periods: [] }, []];
+  return <PlanView plan={plan} status={status} reviews={reviews} logs={health.logs} periods={health.periods} labs={labs} origin={origin} />;
 }

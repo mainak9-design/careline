@@ -96,3 +96,22 @@ export function demoDoctor() {
   };
   return { plans, shares, logs, periods, reviews, health };
 }
+
+/** Ananya's fictional lab reports: an older one and a recent one, so the trend shows. Values echo her heavy, tiring periods. */
+export function demoLabs() {
+  const t = today();
+  const r = (test: string, value: number, unit: string, lo: number | null, hi: number | null, date: string) => ({ test, name: "", value, unit, ref_low: lo, ref_high: hi, report_date: date });
+  const older = addDays(t, -64), recent = addDays(t, -6);
+  return [
+    { id: "lab-recent", report_date: recent, file_path: "demo/sample.png", results: [
+      r("hb", 10.4, "g/dL", 12, 15, recent), r("ferritin", 9, "ng/mL", 13, 150, recent), r("vitd", 14, "ng/mL", 30, 100, recent),
+      r("b12", 310, "pg/mL", 211, 911, recent), r("tsh", 2.1, "µIU/mL", 0.4, 4.0, recent), r("fsh", 6.2, "mIU/mL", null, null, recent),
+      r("lh", 11.8, "mIU/mL", null, null, recent), r("prolactin", 14, "ng/mL", 4.8, 23.3, recent), r("testosterone", 48, "ng/dL", 8, 60, recent),
+      r("glucose_f", 92, "mg/dL", 70, 100, recent), r("hba1c", 5.4, "%", 4, 5.6, recent),
+      r("bp_sys", 112, "mmHg", null, null, recent), r("bp_dia", 72, "mmHg", null, null, recent), r("weight", 58, "kg", null, null, recent), r("bmi", 22.1, "kg/m²", null, null, recent),
+    ] },
+    { id: "lab-older", report_date: older, file_path: null, results: [
+      r("hb", 11.2, "g/dL", 12, 15, older), r("ferritin", 14, "ng/mL", 13, 150, older), r("tsh", 2.4, "µIU/mL", 0.4, 4.0, older),
+    ] },
+  ];
+}

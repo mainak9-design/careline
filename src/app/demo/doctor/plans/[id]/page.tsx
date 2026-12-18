@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PlanView } from "@/app/doctor/plans/[id]/PlanView";
-import { demoDoctor } from "@/lib/demo-data";
+import { demoDoctor, demoLabs } from "@/lib/demo-data";
 import type { ShareStatus } from "@/lib/types";
 import { DemoShell } from "../../../DemoShell";
 
@@ -17,7 +17,7 @@ export default async function DemoPlan(props: PageProps<"/demo/doctor/plans/[id]
   const reviews = d.reviews.filter((r) => r.plan_id === id);
   return (
     <DemoShell role="doctor" name="Meera Iyer">
-      <PlanView plan={plan} status={status} reviews={reviews} logs={health.logs} periods={health.periods} origin={origin} demo base="/demo" />
+      <PlanView plan={plan} status={status} reviews={reviews} logs={health.logs} periods={health.periods} labs={id === "ananya" ? demoLabs() : []} origin={origin} demo base="/demo" />
     </DemoShell>
   );
 }

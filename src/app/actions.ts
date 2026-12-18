@@ -142,7 +142,10 @@ export async function setShare(planId: string, status: ShareStatus): Promise<Act
 }
 
 export async function deleteMyData(): Promise<ActionResult> {
-  const { supabase } = await signedIn();
+  const { supabase, user } = await signedIn();
+  // Kept report files first (the database function can't reach storage). Missing bucket = nothing to remove.
+  const { data: files } = await supabase.storage.from("lab-reports").list(user.id, { limit: 1000 });
+  if (files?.length) await supabase.storage.from("lab-reports").remove(files.map((f) => `${user.id}/${f.name}`));
   const { error } = await supabase.rpc("delete_my_data");
   if (error) return fail("We couldn't delete your data. Please try again.");
   await supabase.auth.signOut();

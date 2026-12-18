@@ -4,6 +4,7 @@ import { compareWords, cycleLengths, estimateNext, stats, warningFlags, windows 
 import { addDays, rangeLabel, shortDate, today as todayFn } from "../dates";
 import { findPatterns } from "../patterns";
 import { METRICS, SIGN_LABELS, type DailyLog, type Metric, type Period } from "../types";
+import { fmt, labelOf, latestByTest, rangeLabel as labRange, vsRange, type LabResult } from "../labs";
 
 /* Pebble palette (PDFs can't read CSS variables). */
 const C = {
@@ -60,10 +61,11 @@ function Footer({ name }: { name: string }) {
   );
 }
 
-export type SummaryInput = { name: string; logs: DailyLog[]; periods: Period[]; doctor?: string | null; followUp?: string | null; metrics?: Metric[] };
+export type SummaryInput = { name: string; logs: DailyLog[]; periods: Period[]; doctor?: string | null; followUp?: string | null; metrics?: Metric[]; labs?: LabResult[] };
 
 /** Page 1: the summary at a glance. Pages 2+: the detail. */
-export function SummaryDocument({ name, logs, periods, doctor, followUp, metrics = [...METRICS] }: SummaryInput) {
+export function SummaryDocument({ name, logs, periods, doctor, followUp, metrics = [...METRICS], labs = [] }: SummaryInput) {
+  const labRows = latestByTest(labs);
   const t = todayFn();
   const w = windows(periods);
   const now = stats(logs, w.current);
@@ -180,6 +182,30 @@ export function SummaryDocument({ name, logs, periods, doctor, followUp, metrics
             );
           })}
         </View>
+
+        {labRows.length > 0 && (
+          <>
+            <Text style={[s.h2, { marginTop: 16 }]}>Lab values · newest per test</Text>
+            <View style={s.card}>
+              <View style={[s.row, { borderBottomWidth: 1, borderBottomColor: C.hairline }]}>
+                <Text style={[s.th, { width: 150 }]}>Test</Text><Text style={[s.th, { width: 90 }]}>Value</Text>
+                <Text style={[s.th, { width: 150 }]}>Lab&apos;s printed range</Text><Text style={[s.th, { flex: 1 }]}>Date · before</Text>
+              </View>
+              {labRows.map((r) => {
+                const st = vsRange(r);
+                return (
+                  <View key={`${r.test}:${r.name}`} style={[s.row, { borderBottomWidth: 1, borderBottomColor: C.hairline }]} wrap={false}>
+                    <Text style={[s.td, { width: 150 }]}>{labelOf(r)}</Text>
+                    <Text style={[s.td, { width: 90, fontFamily: "Helvetica-Bold" }]}>{fmt(r.value)} <Text style={{ fontFamily: "Helvetica", color: C.whisper }}>{r.unit}</Text></Text>
+                    <Text style={[s.td, { width: 150, color: st === "low" || st === "high" ? C.soon : C.ink }]}>{st ? `${st === "in" ? "within" : st === "low" ? "below" : "above"} ${labRange(r)}` : "none given"}</Text>
+                    <Text style={[s.td, { flex: 1, color: C.whisper }]}>{shortDate(r.report_date)}{r.previous ? ` · before ${fmt(r.previous.value)} (${shortDate(r.previous.report_date)})` : ""}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={[s.small, { marginTop: 6 }]}>Read from her reports and checked by her. Ranges are the lab&apos;s own; Careline does not interpret results.</Text>
+          </>
+        )}
 
         <Text style={[s.h2, { marginTop: 16 }]}>Day by day · last 60 days</Text>
         <View style={s.card}>

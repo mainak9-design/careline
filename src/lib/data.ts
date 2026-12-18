@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import type { DailyLog, Period, Plan, Profile, ShareStatus } from "@/lib/types";
+import type { LabResult } from "@/lib/labs";
 
 export async function getSession() {
   if (!supabaseConfigured) return { supabase: null, user: null, profile: null } as const;
@@ -59,4 +60,22 @@ export async function loadPatientPlans(supabase: Supa, patientId: string): Promi
     share: (shares.data ?? []).find((s) => s.plan_id === p.id) ?? null,
     reviews: (reviews.data ?? []).filter((r) => r.plan_id === p.id),
   })) as PatientPlan[];
+}
+
+export type LabReport = { id: string; report_date: string; file_path: string | null; results: LabResult[] };
+
+/** Her lab reports, newest first. Empty (not an error) until supabase/005 has run, or while sharing is off for a doctor. */
+export async function loadLabs(supabase: Supa, patientId: string): Promise<LabReport[]> {
+  const [reps, res] = await Promise.all([
+    supabase.from("lab_reports").select("id, report_date, file_path").eq("patient_id", patientId).order("report_date", { ascending: false }),
+    supabase.from("lab_results").select("id, report_id, test, name, value, unit, ref_low, ref_high").eq("patient_id", patientId),
+  ]);
+  if (reps.error || res.error) return [];
+  const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  return (reps.data ?? []).map((r) => ({
+    ...r,
+    results: (res.data ?? []).filter((x) => x.report_id === r.id).map((x) => ({
+      id: x.id, report_date: r.report_date, test: x.test, name: x.name, value: Number(x.value), unit: x.unit, ref_low: n(x.ref_low), ref_high: n(x.ref_high),
+    })),
+  }));
 }

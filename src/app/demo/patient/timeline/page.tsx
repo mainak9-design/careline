@@ -6,7 +6,8 @@ import { findPatterns } from "@/lib/patterns";
 import { PeriodRow } from "@/app/patient/timeline/PeriodRow";
 import { warningFlags } from "@/lib/cycle";
 import { shortDate } from "@/lib/dates";
-import { demoPatient } from "@/lib/demo-data";
+import { demoLabs, demoPatient } from "@/lib/demo-data";
+import { LabPanel } from "@/components/LabPanel";
 import { DemoShell } from "../../DemoShell";
 
 export default function DemoTimeline() {
@@ -25,6 +26,7 @@ export default function DemoTimeline() {
         {logs.length > 0 && <div><DownloadSummary href="/demo/patient/summary" /></div>}
         <PatternCards patterns={findPatterns(logs, periods)} />
         <CycleCompare logs={logs} periods={periods} />
+        <LabPanel reports={demoLabs()} logs={logs} addHref="/demo/patient/reports" fileHref={(id) => id} demo />
         <PebbleGuide />
         <FlagList flags={flags} empty="None from what you've logged." />
         <section aria-labelledby="periods-h" className="pb-card p-6 sm:p-8">

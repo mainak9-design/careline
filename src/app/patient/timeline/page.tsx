@@ -5,7 +5,8 @@ import { JourneyWoman } from "@/components/PebbleWoman";
 import { DownloadSummary, PatternCards, PebbleGuide } from "@/components/Engage";
 import { findPatterns } from "@/lib/patterns";
 import { warningFlags } from "@/lib/cycle";
-import { loadHealth, requireRole } from "@/lib/data";
+import { loadHealth, loadLabs, requireRole } from "@/lib/data";
+import { LabPanel } from "@/components/LabPanel";
 import { shortDate } from "@/lib/dates";
 import { PeriodRow } from "./PeriodRow";
 
@@ -13,7 +14,7 @@ export const metadata = { title: "Timeline · Careline" };
 
 export default async function Timeline() {
   const { supabase, user } = await requireRole("patient");
-  const { logs, periods } = await loadHealth(supabase, user.id);
+  const [{ logs, periods }, labs] = await Promise.all([loadHealth(supabase, user.id), loadLabs(supabase, user.id)]);
   const flags = warningFlags(logs, periods);
   return (
     <div className="space-y-6">
@@ -28,6 +29,7 @@ export default async function Timeline() {
       {logs.length > 0 && <div><DownloadSummary href="/patient/summary" /></div>}
       <PatternCards patterns={findPatterns(logs, periods)} />
       <CycleCompare logs={logs} periods={periods} />
+      <LabPanel reports={labs} logs={logs} addHref="/patient/reports" fileHref={(id) => `/report-file/${id}`} />
         <PebbleGuide />
       <FlagList flags={flags} empty="None from what you've logged. If something worries you, contact your doctor anyway." />
       <section aria-labelledby="periods-h" className="pb-card p-6 sm:p-8">

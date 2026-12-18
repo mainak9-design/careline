@@ -10,12 +10,14 @@ import { estimateNext, warningFlags } from "@/lib/cycle";
 import { daysBetween, rangeLabel, shortDate, today } from "@/lib/dates";
 import type { DailyLog, Period, Plan, ShareStatus } from "@/lib/types";
 import { InvitePanel } from "./InvitePanel";
+import { LabPanel } from "@/components/LabPanel";
+import type { LabReport } from "@/lib/data";
 import { ReviewForm } from "./ReviewForm";
 
 /** One patient's pre-visit summary, given its data. The real page loads it; /demo passes a fictional patient. */
-export function PlanView({ plan, status, reviews, logs, periods, origin, demo = false, base = "" }: {
+export function PlanView({ plan, status, reviews, logs, periods, labs = [], origin, demo = false, base = "" }: {
   plan: Plan; status: ShareStatus | null; reviews: { reviewed_at: string; note: string | null }[] | null;
-  logs: DailyLog[]; periods: Period[]; origin: string; demo?: boolean; base?: string;
+  logs: DailyLog[]; periods: Period[]; labs?: LabReport[]; origin: string; demo?: boolean; base?: string;
 }) {
   const t = today();
 
@@ -61,6 +63,7 @@ export function PlanView({ plan, status, reviews, logs, periods, origin, demo = 
       <FlagList flags={flags} empty="None from her logs." />
       <PatternCards patterns={findPatterns(logs, periods, "her").filter((p) => plan.track_items.includes(p.metric))} doctor />
       <CycleCompare logs={logs} periods={periods} metrics={plan.track_items} />
+      {labs.length > 0 && <LabPanel reports={labs} logs={logs} who="her" fileHref={(id) => `/report-file/${id}`} demo={demo} />}
       <DayList logs={logs} periods={periods} metrics={plan.track_items} days={28} />
       <section aria-labelledby="review-h" className="pb-card p-6 sm:p-8">
         <h2 id="review-h" className="text-[22px]">Review</h2>

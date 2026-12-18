@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSession, loadHealth } from "@/lib/data";
+import { getSession, loadHealth, loadLabs } from "@/lib/data";
 import { pdfResponse } from "@/lib/pdf/render";
 import type { Plan } from "@/lib/types";
 
@@ -12,6 +12,6 @@ export async function GET(_: NextRequest, ctx: RouteContext<"/doctor/plans/[id]/
   const plan = data as Plan | null;
   const { data: share } = await supabase.from("shares").select("status").eq("plan_id", id).maybeSingle();
   if (!plan || !plan.patient_id || share?.status !== "active") return NextResponse.json({ error: "Not shared" }, { status: 403 });
-  const { logs, periods } = await loadHealth(supabase, plan.patient_id);
-  return pdfResponse({ name: plan.patient_label, logs, periods, doctor: `Dr ${profile.full_name.replace(/^Dr\.?\s*/i, "")}`, followUp: plan.follow_up_date, metrics: plan.track_items }, plan.patient_label);
+  const [{ logs, periods }, reports] = await Promise.all([loadHealth(supabase, plan.patient_id), loadLabs(supabase, plan.patient_id)]);
+  return pdfResponse({ name: plan.patient_label, logs, periods, doctor: `Dr ${profile.full_name.replace(/^Dr\.?\s*/i, "")}`, followUp: plan.follow_up_date, metrics: plan.track_items, labs: reports.flatMap((r) => r.results) }, plan.patient_label);
 }
