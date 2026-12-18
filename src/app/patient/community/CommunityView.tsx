@@ -12,6 +12,7 @@ import { MetricPebble } from "@/components/Pebble";
 import { PebbleCircle } from "@/components/PebbleWoman";
 import { track } from "@/lib/analytics";
 import { blockedReason, needsCare, when } from "@/lib/community-rules";
+import { activeThisWeek, questionOfWeek, SHOW_ACTIVE_FROM, SHOW_COUNT_FROM } from "@/lib/community-prompts";
 import type { Community, Post, Reply } from "@/lib/community-types";
 import { demoReplies } from "@/lib/demo-community";
 import { METRICS, type Metric } from "@/lib/types";
@@ -58,19 +59,21 @@ export function CommunityView({ communities, posts: initial, handle, slug = null
   };
 
   const joined = list.filter((c) => c.joined);
+  const qotw = questionOfWeek(current?.slug ?? null);
+  const active = activeThisWeek(posts);
   const others = list.filter((c) => !c.joined);
 
   return (
     <div className="space-y-7">
       {current ? (
         <div className="space-y-4">
-          <Link href={home} className="pb-link inline-flex items-center gap-1 font-medium"><Icon icon={ArrowLeft01Icon} size={18} />All communities</Link>
+          <Link href={home} className="pb-link inline-flex items-center gap-1 min-h-11 font-medium"><Icon icon={ArrowLeft01Icon} size={18} />All communities</Link>
           <div className="flex items-start gap-4">
             <MetricPebble metric={current.emoji_metric} size={64} />
             <div className="flex-1 min-w-0">
               <h1 className="text-[30px] sm:text-[40px] leading-tight">{current.name}</h1>
               <p className="text-whisper">{current.description}</p>
-              <p className="text-[14px] text-whisper mt-1">{current.member_count} members{current.is_official ? " · started by Careline" : " · started by a member"}</p>
+              <p className="text-[14px] text-whisper mt-1">{current.member_count >= SHOW_COUNT_FROM ? `${current.member_count} members` : "A new, small community"}{current.is_official ? " · started by Careline" : " · started by a member"}</p>
             </div>
           </div>
           <button onClick={() => toggleJoin(current)} className={`btn ${current.joined ? "btn-quiet" : "btn-primary"}`}>{current.joined ? "Joined · leave" : "Join community"}</button>
@@ -101,7 +104,7 @@ export function CommunityView({ communities, posts: initial, handle, slug = null
                   <MetricPebble metric={c.emoji_metric} size={40} />
                   <p className="font-semibold mt-2 leading-snug">{c.name}</p>
                   <p className="text-[13px] text-whisper mt-0.5 line-clamp-2">{c.description}</p>
-                  <p className={`text-[13px] mt-2 font-medium ${c.joined ? "text-accent" : "text-whisper"}`}>{c.joined ? "Joined" : `${c.member_count} members`}</p>
+                  <p className={`text-[13px] mt-2 font-medium ${c.joined ? "text-accent" : "text-whisper"}`}>{c.joined ? "Joined" : c.member_count >= SHOW_COUNT_FROM ? `${c.member_count} members` : "New"}</p>
                 </Link>
               </motion.li>
             ))}
@@ -113,7 +116,16 @@ export function CommunityView({ communities, posts: initial, handle, slug = null
         onPosted={(p) => { setPosts((ps) => [p, ...ps]); if (current && !current.joined) setList((l) => l.map((x) => x.slug === current.slug ? { ...x, joined: true } : x)); }} />
 
       <section aria-labelledby="feed-h" className="space-y-3">
-        <h2 id="feed-h" className="text-[22px]">{current ? "Posts" : "From your communities"}</h2>
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="feed-h" className="text-[22px]">{current ? "Posts" : "From your communities"}</h2>
+          {active >= SHOW_ACTIVE_FROM && <p className="text-[14px] text-whisper">{active} women posted this week</p>}
+        </div>
+        <div className="rounded-[24px] bg-accent-soft p-5">
+          <p className="text-[13px] font-semibold text-accent">Question of the week · from the Careline team</p>
+          <p className="text-[18px] font-medium mt-1 leading-snug">{qotw}</p>
+          <button type="button" onClick={() => { const t = document.getElementById("post-body") as HTMLTextAreaElement | null; t?.scrollIntoView({ block: "center" }); t?.focus(); track("qotw_answer", { kind: current?.slug ?? "all" }); }}
+            className="pb-link font-medium mt-2 min-h-11 inline-flex items-center">Share your answer</button>
+        </div>
         {posts.length === 0 && <p className="pb-card p-6 text-whisper">No posts yet. Be the first to say hello.</p>}
         <ul className="space-y-3">
           <AnimatePresence initial={false}>
@@ -252,7 +264,7 @@ function PostCard({ post, showCommunity, base, demo, handle, onRemove }: { post:
         <span className={`grid place-items-center size-8 rounded-full font-semibold text-[13px] ${p.is_team ? "bg-accent text-white" : "bg-accent-soft text-accent"}`} aria-hidden="true">{p.author_handle.slice(0, 1)}</span>
         <span className="font-semibold">{p.author_handle}{p.is_mine ? " (you)" : ""}</span>
         {p.is_team && <span className="rounded-full bg-accent-soft text-accent px-2 py-0.5 text-[12px] font-semibold">Team</span>}
-        {showCommunity && <Link href={`${base}/${p.community_slug}`} className="text-whisper hover:text-ink">· {p.community_name}</Link>}
+        {showCommunity && <Link href={`${base}/${p.community_slug}`} className="text-whisper hover:text-ink inline-flex items-center min-h-11 -my-3">· {p.community_name}</Link>}
         <span className="text-whisper ml-auto">{when(p.created_at)}</span>
       </header>
       <p className="mt-3 whitespace-pre-wrap text-[16px] leading-relaxed">{p.body}</p>

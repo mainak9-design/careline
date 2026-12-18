@@ -130,7 +130,7 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
                   : <span className="text-whisper">Shared. Your doctor will review it before your visit.</span>}
               </p>
               {lastReview?.note && <p className="mt-3 rounded-[16px] bg-canvas p-4 text-[15px]">&ldquo;{lastReview.note}&rdquo;</p>}
-              <Link href={`${base}/patient/timeline`} className="pb-link inline-flex items-center gap-1 mt-5 font-medium">See your timeline<Icon icon={ArrowRight01Icon} size={18} /></Link>
+              <Link href={`${base}/patient/timeline`} className="pb-link inline-flex items-center gap-1 mt-3 min-h-11 font-medium">See your timeline<Icon icon={ArrowRight01Icon} size={18} /></Link>
             </div>
           ) : (
             <div id="connect" className="h-full scroll-mt-24"><ConnectDoctor base={base} /></div>

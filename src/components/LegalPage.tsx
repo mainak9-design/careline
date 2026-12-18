@@ -22,7 +22,7 @@ export function LegalPage({ title, intro, summary, sections, updated }: {
           <nav aria-label="On this page" className="sticky top-8">
             <p className="text-[13px] font-semibold text-whisper mb-2">On this page</p>
             <ol className="space-y-1 text-[14px]">
-              {sections.map((s, i) => <li key={s.id}><a href={`#${s.id}`} className="text-whisper hover:text-ink inline-block py-1">{i + 1}. {s.title}</a></li>)}
+              {sections.map((s, i) => <li key={s.id}><a href={`#${s.id}`} className="text-whisper hover:text-ink inline-flex items-center min-h-11">{i + 1}. {s.title}</a></li>)}
             </ol>
           </nav>
         </aside>
@@ -51,7 +51,7 @@ export function LegalPage({ title, intro, summary, sections, updated }: {
       </main>
       <footer className="border-t border-hairline">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-10 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-whisper">
-          <Link href="/" className="pb-link">Home</Link><Link href="/privacy" className="pb-link">Privacy</Link><Link href="/terms" className="pb-link">Terms</Link><Link href="/shop" className="pb-link">Shop</Link>
+          <Link href="/" className="pb-link inline-flex items-center min-h-11">Home</Link><Link href="/privacy" className="pb-link inline-flex items-center min-h-11">Privacy</Link><Link href="/terms" className="pb-link inline-flex items-center min-h-11">Terms</Link><Link href="/shop" className="pb-link inline-flex items-center min-h-11">Shop</Link>
           <span>Careline is a symptom diary, not medical advice. In an emergency, call 112.</span>
         </div>
       </footer>

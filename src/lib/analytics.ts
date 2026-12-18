@@ -13,7 +13,7 @@ export type AnalyticsEvent =
   | "quest_step_done" | "milestone_earned" | "intro_completed" | "intro_skipped" | "app_installed"
   | "short_started" | "short_completed" | "short_closed" | "video_played" | "insight_seen" | "pattern_seen"
   | "community_joined" | "community_created" | "post_created" | "reply_created" | "reaction_given" | "content_reported"
-  | "reminder_on" | "reminder_off" | "pdf_downloaded"
+  | "reminder_on" | "reminder_off" | "reminder_calendar" | "qotw_answer" | "pdf_downloaded"
   | "shop_viewed" | "shop_link_opened" | "seller_enquiry_sent";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;

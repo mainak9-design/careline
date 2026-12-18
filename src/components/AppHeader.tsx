@@ -18,7 +18,7 @@ export function AppHeader({ role, name, base = "", demo = false }: { role: "pati
         <div className="flex items-center gap-3">
           <span className="hidden md:inline text-[15px] text-whisper">{role === "doctor" ? `Dr ${name.replace(/^Dr\.?\s*/i, "")}` : name}</span>
           {demo ? (
-            <Link href="/demo" target="_top" className="rounded-full bg-accent-soft text-accent px-3 py-1.5 text-[13px] font-semibold">Demo</Link>
+            <Link href="/demo" target="_top" className="inline-flex items-center min-h-11 rounded-full bg-accent-soft text-accent px-4 text-[13px] font-semibold">Demo</Link>
           ) : (
             <form action="/auth/signout" method="post">
               <button className="btn btn-quiet !min-h-11 !px-4 text-[15px]" aria-label="Sign out">

@@ -60,6 +60,7 @@ export function Stage() {
 
   return (
     <main id="main" className="min-h-dvh flex flex-col" style={{ background: "radial-gradient(90% 70% at 50% 0%, #f3e9ef 0%, #f6f4f1 60%)" }}>
+      <h1 className="sr-only">Careline demo</h1>
       <header className="flex items-center justify-between px-10 h-20 shrink-0">
         <div className="flex items-center gap-4">
           <Wordmark href="/" />

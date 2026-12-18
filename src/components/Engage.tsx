@@ -145,7 +145,7 @@ export function PebbleGuide({ initial = "pain" }: { initial?: Metric }) {
           <div className="mt-3"><ReviewTag /></div>
           <p className="text-[13px] text-whisper mt-2">
             General information, not a diagnosis. Sources:{" "}
-            {g.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="pb-link">{s.name}</a></span>)}.
+            {g.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="pb-link inline-flex items-center min-h-11 -my-3">{s.name}</a></span>)}.
           </p>
         </motion.div>
       </AnimatePresence>
@@ -259,7 +259,17 @@ export function ReminderCard({ demo = false, dismissible = false }: { demo?: boo
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{state.on ? `Daily reminder on · ${state.slot === "morning" ? "9 am" : "8 pm"}` : "A gentle daily nudge"}</p>
           <p className="text-[15px] text-whisper mt-0.5">{state.on ? "We skip it on days you've already logged. It never shows health details." : "One reminder a day, only if you haven't logged yet. It never shows health details."}</p>
-          {!usable && <p className="text-[14px] mt-2">{why[support as Exclude<Support, "ok">]}</p>}
+          {!usable && support === "ios-browser" && (
+            <div className="mt-3 rounded-[16px] bg-canvas p-4">
+              <p className="text-[14px] font-medium">On iPhone, reminders need Careline on your Home Screen:</p>
+              <ol className="text-[14px] text-whisper mt-1.5 space-y-1 list-decimal pl-5">
+                <li>In Safari, tap <span className="text-ink font-medium">Share</span> (the square with an arrow).</li>
+                <li>Choose <span className="text-ink font-medium">Add to Home Screen</span>.</li>
+                <li>Open Careline from your Home Screen and turn reminders on.</li>
+              </ol>
+            </div>
+          )}
+          {!usable && support !== "ios-browser" && <p className="text-[14px] mt-2">{why[support as Exclude<Support, "ok">]}</p>}
           {usable && (
             <div className="flex gap-2 mt-3 flex-wrap">
               {state.on ? (
@@ -277,6 +287,13 @@ export function ReminderCard({ demo = false, dismissible = false }: { demo?: boo
             </div>
           )}
           {msg && <p role="status" className="text-[14px] mt-2">{msg}</p>}
+          {!state.on && (
+            <p className="text-[14px] text-whisper mt-3">
+              Or use your calendar, works on every phone:{" "}
+              <a href="/api/reminder?slot=evening" download onClick={() => track("reminder_calendar", { slot: "evening" })} className="pb-link font-medium">8 pm</a>{" · "}
+              <a href="/api/reminder?slot=morning" download onClick={() => track("reminder_calendar", { slot: "morning" })} className="pb-link font-medium">9 am</a>
+            </p>
+          )}
         </div>
         {dismissible && !state.on && (
           <button onClick={() => { try { localStorage.setItem("careline.reminder.dismissed", "1"); } catch {} setHidden(true); }} className="grid place-items-center size-10 -mt-1 -mr-1 rounded-full text-whisper hover:bg-canvas" aria-label="Not now"><Icon icon={Cancel01Icon} size={18} /></button>
