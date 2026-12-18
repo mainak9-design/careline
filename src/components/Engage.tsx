@@ -106,7 +106,7 @@ export function PebbleGuide({ initial = "pain" }: { initial?: Metric }) {
           <h2 id="guide-h" className="text-[22px]">Know your pebbles</h2>
           <p className="text-whisper text-[15px]">what each one tracks, why it changes, and when to see a doctor</p>
         </div>
-        <PebbleWoman size={54} pose="hold" hair="long" tone={1} dress="plum" hold={m} className="shrink-0 -mt-1" />
+        <PebbleWoman size={54} pose="hold" hair="scarf" scarf="energy" tone={2} dress="plum" hold={m} className="shrink-0 -mt-1" />
       </div>
       <div className="grid grid-cols-4 gap-2 mt-5" role="group" aria-label="Choose a pebble">
         {METRICS.map((k) => (

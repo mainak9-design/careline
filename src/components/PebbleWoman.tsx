@@ -4,12 +4,14 @@ import { useId } from "react";
  * Small women built from pebbles: the same stones, light and shadow as the metric pebbles,
  * with the moon's quiet face. Decorative only (aria-hidden).
  */
-const SKIN = ["#C68B63", "#8F5B3D", "#E0AD88", "#A8704C"] as const;
+/** Eight skin tones, fair to deep (roughly Fitzpatrick I–VI), so every woman can find herself. */
+export const SKIN = ["#F4D5C0", "#E8BC9A", "#D9A47E", "#C68B63", "#B07A4F", "#8F5B3D", "#6A412C", "#4A2C20"] as const;
+const HAIR = { black: "#1F1614", brown: "#3B2418", auburn: "#7A3B22", blonde: "#C9A063", grey: "#B9B3AD" } as const;
 const DRESS = { pain: "var(--pb-pain)", flow: "var(--pb-flow)", mood: "var(--pb-mood)", energy: "var(--pb-energy)", plum: "var(--pb-accent)" } as const;
 const INK = "#5a3a2a";
 
 export type WomanPose = "wave" | "hold" | "rest";
-export type WomanHair = "bun" | "long" | "short";
+export type WomanHair = "bun" | "long" | "short" | "curly" | "scarf";
 
 function Stone({ d, fill, g, highlight }: { d: string; fill: string; g: string; highlight?: [number, number, number, number] }) {
   return (
@@ -25,15 +27,25 @@ const pebbleAt = (cx: number, cy: number, rx: number, ry: number) =>
   `M${cx - rx} ${cy} C${cx - rx} ${cy - ry * 1.1} ${cx + rx * 0.9} ${cy - ry * 1.05} ${cx + rx} ${cy - ry * 0.1} C${cx + rx * 1.05} ${cy + ry} ${cx - rx * 0.8} ${cy + ry * 1.1} ${cx - rx} ${cy}Z`;
 
 export function PebbleWoman({
-  size = 72, pose = "rest", hair = "bun", tone = 0, dress = "plum", hold = "mood", className = "",
+  size = 72, pose = "rest", hair = "bun", tone = 3, dress = "plum", hold = "mood", hairColour = "black", scarf = "pain", glasses = false, className = "",
 }: {
   size?: number; pose?: WomanPose; hair?: WomanHair; tone?: number;
-  dress?: keyof typeof DRESS; hold?: keyof typeof DRESS; className?: string;
+  dress?: keyof typeof DRESS; hold?: keyof typeof DRESS; hairColour?: keyof typeof HAIR;
+  scarf?: keyof typeof DRESS; glasses?: boolean; className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9-]/g, "");
   const g = `pw-${id}`;
   const skin = SKIN[tone % SKIN.length];
-  const hairC = "#2B1D19";
+  const hairC = HAIR[hairColour];
+  const deep = tone % SKIN.length >= 6;
+  const ink = deep ? "#1A0D08" : INK;
+  const sw = deep ? 2.4 : 1.9;
+  const blush = deep ? "#C9707A" : "#f0a6a0";
+  // Curls: small stones around the crown.
+  const curls = Array.from({ length: 11 }, (_, i) => {
+    const a = Math.PI * (0.95 + (i / 10) * 1.1);
+    return [50 + Math.cos(a) * 21, 36 + Math.sin(a) * 20, 8.5 - Math.abs(i - 5) * 0.25] as const;
+  });
   const body = "M50 54 C66 54 74 68 79 90 C83 107 72 115 50 115 C28 115 17 107 21 90 C26 68 34 54 50 54Z";
 
   return (
@@ -50,6 +62,8 @@ export function PebbleWoman({
       {/* hair behind the head */}
       {hair === "bun" && <Stone d={pebbleAt(50, 13, 10, 8)} fill={hairC} g={g} />}
       {hair === "long" && <Stone d="M28 38 C26 18 40 12 50 12 C62 12 75 18 72 40 C72 56 76 66 68 70 L32 70 C24 66 28 56 28 38Z" fill={hairC} g={g} />}
+      {hair === "curly" && curls.map(([x, y, r], i) => <Stone key={i} d={pebbleAt(x, y, r, r)} fill={hairC} g={g} />)}
+      {hair === "scarf" && <Stone d="M26 40 C24 18 38 10 50 10 C64 10 77 18 74 40 C74 54 72 62 64 66 L36 66 C28 62 26 54 26 40Z" fill={DRESS[scarf]} g={g} highlight={[36, 22, 7, 3]} />}
 
       {/* body: a pebble dress */}
       <Stone d={body} fill={DRESS[dress]} g={g} highlight={[38, 74, 8, 4]} />
@@ -82,16 +96,23 @@ export function PebbleWoman({
       {/* head */}
       <Stone d="M50 19 C62 19 68 28 68 38 C68 50 60 56 50 56 C39 56 32 49 32 38 C32 27 39 19 50 19Z" fill={skin} g={g} highlight={[42, 28, 6, 3]} />
       {/* fringe */}
-      {hair === "short"
-        ? <path d="M31 38 C30 22 42 16 52 17 C64 18 71 26 69 38 C64 30 56 26 50 27 C42 27 36 31 31 38Z" fill={hairC} />
-        : <path d="M32 36 C32 23 42 17 51 18 C62 18 69 25 68 36 C62 28 55 25 49 26 C42 27 36 30 32 36Z" fill={hairC} />}
+      {hair === "short" && <path d="M31 38 C30 22 42 16 52 17 C64 18 71 26 69 38 C64 30 56 26 50 27 C42 27 36 31 31 38Z" fill={hairC} />}
+      {(hair === "bun" || hair === "long") && <path d="M32 36 C32 23 42 17 51 18 C62 18 69 25 68 36 C62 28 55 25 49 26 C42 27 36 30 32 36Z" fill={hairC} />}
+      {hair === "curly" && [[37, 25], [44, 21], [51, 20], [58, 22], [64, 27]].map(([x, y], i) => <Stone key={i} d={pebbleAt(x, y, 6, 5.5)} fill={hairC} g={g} />)}
+      {hair === "scarf" && <path d="M30 40 C29 22 40 15 50 15 C61 15 71 22 70 40 C66 30 58 24 50 24 C42 24 34 30 30 40Z" fill={DRESS[scarf]} />}
+      {hair === "scarf" && <path d="M30 40 C29 22 40 15 50 15 C61 15 71 22 70 40 C66 30 58 24 50 24 C42 24 34 30 30 40Z" fill="black" opacity=".12" />}
 
       {/* the moon's face: closed eyes, small smile, blush */}
-      <path d="M40 41 Q43 44 46 41" stroke={INK} strokeWidth="1.9" fill="none" strokeLinecap="round" />
-      <path d="M54 41 Q57 44 60 41" stroke={INK} strokeWidth="1.9" fill="none" strokeLinecap="round" />
-      <path d="M46.5 48 Q50 51 53.5 48" stroke={INK} strokeWidth="1.9" fill="none" strokeLinecap="round" />
-      <ellipse cx="38.5" cy="47" rx="3.6" ry="2.2" fill="#f0a6a0" opacity=".55" />
-      <ellipse cx="61.5" cy="47" rx="3.6" ry="2.2" fill="#f0a6a0" opacity=".55" />
+      <path d="M40 41 Q43 44 46 41" stroke={ink} strokeWidth={sw} fill="none" strokeLinecap="round" />
+      <path d="M54 41 Q57 44 60 41" stroke={ink} strokeWidth={sw} fill="none" strokeLinecap="round" />
+      <path d="M46.5 48 Q50 51 53.5 48" stroke={ink} strokeWidth={sw} fill="none" strokeLinecap="round" />
+      <ellipse cx="38.5" cy="47" rx="3.6" ry="2.2" fill={blush} opacity=".55" />
+      <ellipse cx="61.5" cy="47" rx="3.6" ry="2.2" fill={blush} opacity=".55" />
+      {glasses && (
+        <g stroke={deep ? "#E9DCCF" : "#3a2a22"} strokeWidth="1.5" fill="none" opacity=".85">
+          <circle cx="43" cy="41.5" r="5.2" /><circle cx="57" cy="41.5" r="5.2" /><path d="M48.2 41 Q50 39.8 51.8 41" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -100,9 +121,9 @@ export function PebbleWoman({
 export function PebbleCircle({ size = 52, className = "" }: { size?: number; className?: string }) {
   return (
     <span className={`inline-flex items-end ${className}`} aria-hidden="true">
-      <PebbleWoman size={size * 0.9} pose="rest" hair="long" tone={1} dress="mood" />
-      <span className="-mx-[10%] relative z-10"><PebbleWoman size={size} pose="wave" hair="bun" tone={0} dress="plum" /></span>
-      <PebbleWoman size={size * 0.9} pose="rest" hair="short" tone={2} dress="energy" />
+      <PebbleWoman size={size * 0.9} pose="rest" hair="curly" tone={7} dress="mood" />
+      <span className="-mx-[10%] relative z-10"><PebbleWoman size={size} pose="wave" hair="bun" tone={3} dress="plum" /></span>
+      <PebbleWoman size={size * 0.9} pose="rest" hair="short" tone={1} hairColour="auburn" dress="energy" />
     </span>
   );
 }

@@ -4,6 +4,7 @@ import { Wordmark } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
+import { PebbleWoman } from "@/components/PebbleWoman";
 import { CountUp, Enter, Float, Reveal, Scribble } from "@/components/motion";
 import { getSession } from "@/lib/data";
 import { METRICS } from "@/lib/types";
@@ -14,6 +15,18 @@ const PEBBLE_COPY = {
   mood: "low, flat, fine, great",
   energy: "drained to full",
 } as const;
+
+/** Seven women: skin tones fair to deep, different hair, ages and stages. Decorative. */
+const WOMEN: { w: string; hide?: boolean; props: React.ComponentProps<typeof PebbleWoman> }[] = [
+  { w: "w-[52px] sm:w-[78px] lg:w-[112px]", hide: true, props: { pose: "wave", hair: "long", hairColour: "blonde", tone: 0, dress: "energy" } },
+  { w: "w-[56px] sm:w-[86px] lg:w-[124px]", props: { pose: "hold", hair: "curly", tone: 7, dress: "pain", hold: "flow" } },
+  { w: "w-[58px] sm:w-[88px] lg:w-[128px]", props: { pose: "rest", hair: "scarf", scarf: "mood", tone: 3, dress: "plum" } },
+  { w: "w-[66px] sm:w-[98px] lg:w-[144px]", props: { pose: "hold", hair: "bun", tone: 5, dress: "flow", hold: "energy" } },
+  { w: "w-[56px] sm:w-[86px] lg:w-[122px]", props: { pose: "rest", hair: "short", hairColour: "auburn", tone: 1, dress: "mood" } },
+  { w: "w-[54px] sm:w-[84px] lg:w-[120px]", hide: false, props: { pose: "wave", hair: "long", tone: 6, dress: "energy" } },
+  { w: "w-[52px] sm:w-[80px] lg:w-[114px]", hide: true, props: { pose: "hold", hair: "bun", hairColour: "grey", glasses: true, tone: 4, dress: "plum", hold: "pain" } },
+];
+const STAGES = ["First periods", "Heavy or painful periods", "PCOS & PCOD", "Endometriosis", "After pregnancy", "Perimenopause"];
 
 export default async function Landing(props: PageProps<"/">) {
   const sp = await props.searchParams;
@@ -40,8 +53,14 @@ export default async function Landing(props: PageProps<"/">) {
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-5 sm:px-8 min-h-[calc(100dvh-5rem)] grid lg:grid-cols-[1.1fr_1fr] items-center gap-12 py-12">
           <div>
-            <Enter className="flex items-center gap-1.5 mb-8">
-              {METRICS.map((m) => <MetricPebble key={m} metric={m} size={34} />)}
+            <Enter className="flex items-end justify-between gap-4 mb-8">
+              <span className="flex items-center gap-1.5">{METRICS.map((m) => <MetricPebble key={m} metric={m} size={34} />)}</span>
+              {/* phones: the card (and its gathering) sits below the fold, so a small trio greets here */}
+              <span className="flex items-end lg:hidden -mb-1" aria-hidden="true">
+                <PebbleWoman pose="wave" hair="curly" tone={7} dress="mood" className="w-[40px] h-auto" />
+                <PebbleWoman pose="hold" hair="scarf" scarf="pain" tone={2} dress="plum" hold="energy" className="w-[46px] h-auto -ml-2" />
+                <PebbleWoman pose="rest" hair="bun" hairColour="grey" glasses tone={5} dress="energy" className="w-[38px] h-auto -ml-2" />
+              </span>
             </Enter>
             <Enter delay={0.08}>
               <h1 className="text-[44px] sm:text-[60px] lg:text-[68px] leading-[1.04]">
@@ -62,6 +81,12 @@ export default async function Landing(props: PageProps<"/">) {
 
           <Enter delay={0.24} className="relative justify-self-center w-full max-w-[400px]">
             <Float className="absolute -top-10 -right-4 sm:-right-10 z-10"><Moon size={92} /></Float>
+            {/* a small gathering at the card's edge */}
+            <div className="absolute -bottom-10 -left-2 sm:-left-16 z-10 flex items-end" aria-hidden="true">
+              <Float delay={0.4}><PebbleWoman pose="wave" hair="curly" tone={7} dress="mood" className="w-[54px] sm:w-[66px] h-auto" /></Float>
+              <Float delay={1.1} className="-ml-3"><PebbleWoman pose="hold" hair="scarf" scarf="pain" tone={2} dress="plum" hold="energy" className="w-[62px] sm:w-[76px] h-auto" /></Float>
+              <Float delay={1.8} className="-ml-3"><PebbleWoman pose="rest" hair="bun" hairColour="grey" glasses tone={5} dress="energy" className="w-[50px] sm:w-[60px] h-auto" /></Float>
+            </div>
             <div className="pb-card p-6 sm:p-7" aria-label="Example of the Careline log screen" role="img">
               <p className="text-[13px] text-whisper">Example</p>
               <p className="text-[22px] font-semibold mt-1">How do you feel?</p>
@@ -83,6 +108,34 @@ export default async function Landing(props: PageProps<"/">) {
               <div className="btn btn-primary w-full mt-2 pointer-events-none">Save</div>
             </div>
           </Enter>
+        </section>
+
+        {/* Every woman */}
+        <section aria-labelledby="every-h" className="mx-auto max-w-6xl px-5 sm:px-8 py-16 sm:py-24">
+          <div className="relative overflow-hidden rounded-[36px] px-6 sm:px-12 pt-14 sm:pt-20 pb-10 sm:pb-14 text-center"
+            style={{ background: "radial-gradient(90% 70% at 50% 0%, #fbf5f8 0%, var(--pb-accent-soft) 55%, #ecdbe5 100%)" }}>
+            <Reveal className="max-w-2xl mx-auto">
+              <p className="text-accent font-semibold">For every woman</p>
+              <h2 id="every-h" className="text-[34px] sm:text-[52px] leading-[1.05] mt-2">Every shade, every stage, every cycle.</h2>
+              <p className="text-[18px] sm:text-[19px] text-whisper mt-4">From a first period to perimenopause, from PCOS to cramps that stop your day. Careline listens the same way to every woman, and keeps her story in her own words.</p>
+            </Reveal>
+            <div className="relative mt-12 sm:mt-14" aria-hidden="true">
+              {/* soft shore they stand on */}
+              <div className="absolute inset-x-[6%] bottom-0 h-8 sm:h-10 rounded-[50%] bg-[#d9bfce]/60 blur-[6px]" />
+              <ul className="relative flex items-end justify-center">
+                {WOMEN.map((w, i) => (
+                  <li key={i} className={`${w.hide ? "hidden sm:block" : ""} -mx-1 sm:mx-0 lg:mx-1`}>
+                    <Float delay={i * 0.45}>
+                      <PebbleWoman {...w.props} className={`${w.w} h-auto`} />
+                    </Float>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ul className="mt-9 flex flex-wrap justify-center gap-2">
+              {STAGES.map((t) => <li key={t} className="rounded-full bg-white/80 px-4 py-2 text-[14px] sm:text-[15px] font-medium shadow-[0_1px_2px_rgba(28,27,26,.06)]">{t}</li>)}
+            </ul>
+          </div>
         </section>
 
         {/* Four pebbles */}
@@ -179,7 +232,11 @@ export default async function Landing(props: PageProps<"/">) {
         {/* Close */}
         <section className="mx-auto max-w-6xl px-5 sm:px-8 py-24 sm:py-36 text-center">
           <Reveal className="grid place-items-center gap-6">
-            <Float><Moon size={96} /></Float>
+            <div className="flex items-end gap-3 sm:gap-5" aria-hidden="true">
+              <Float delay={0.6}><PebbleWoman pose="wave" hair="long" hairColour="brown" tone={1} dress="flow" className="w-[60px] sm:w-[76px] h-auto" /></Float>
+              <Float><Moon size={96} /></Float>
+              <Float delay={1.3}><PebbleWoman pose="hold" hair="curly" tone={6} dress="plum" hold="mood" className="w-[60px] sm:w-[76px] h-auto" /></Float>
+            </div>
             <h2 className="text-[40px] sm:text-[56px] max-w-3xl">Start with today. It takes ten seconds.</h2>
             <Link href={home ?? "/login?next=/patient"} className="btn btn-primary !min-h-14 !px-8 text-[17px]">{home ? "Open Careline" : "Start tracking, free"}</Link>
           </Reveal>

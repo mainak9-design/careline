@@ -20,7 +20,7 @@ export default function DemoTimeline() {
             <h1 className="text-[34px] sm:text-[44px]">Your timeline</h1>
             <p className="text-whisper mt-1">{logs.length} days logged since {shortDate(logs[0].log_date)}</p>
           </div>
-          <Float className="shrink-0"><PebbleWoman size={68} pose="hold" hair="bun" tone={0} dress="plum" hold="energy" /></Float>
+          <Float className="shrink-0"><PebbleWoman size={68} pose="hold" hair="bun" tone={4} dress="plum" hold="energy" /></Float>
         </Enter>
         {logs.length > 0 && <div><DownloadSummary href="/demo/patient/summary" /></div>}
         <PatternCards patterns={findPatterns(logs, periods)} />

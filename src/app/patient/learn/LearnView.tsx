@@ -27,7 +27,7 @@ export function LearnView() {
           <h1 className="text-[34px] sm:text-[44px]">Learn</h1>
           <p className="text-whisper text-[17px] mt-1">Short, plain answers about periods, PCOS and your changing body.</p>
         </div>
-        <Float className="shrink-0"><PebbleWoman size={68} pose="wave" hair="short" tone={3} dress="mood" /></Float>
+        <Float className="shrink-0"><PebbleWoman size={68} pose="wave" hair="curly" tone={6} dress="mood" /></Float>
       </div>
 
       <section aria-labelledby="shorts-h">
