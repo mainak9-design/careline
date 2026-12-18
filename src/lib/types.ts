@@ -11,6 +11,19 @@ export const SIGN_LABELS: Record<Sign, string> = {
   unwell: "I feel very unwell (sudden severe pain, fainting or dizziness)",
 };
 
+/** Optional extra signs (PCOS / PCOD, before a period). */
+export const EXTRAS = ["acne", "hair_growth", "hair_thinning", "bloating", "headache", "poor_sleep"] as const;
+export type Extra = (typeof EXTRAS)[number];
+export const EXTRA_LABELS: Record<Extra, string> = {
+  acne: "Acne", hair_growth: "Extra hair growth", hair_thinning: "Hair thinning", bloating: "Bloating", headache: "Headache", poor_sleep: "Poor sleep",
+};
+
+/** Did pain relief help? */
+export const RELIEFS = ["none", "helped", "some", "no"] as const;
+export type Relief = (typeof RELIEFS)[number];
+export const RELIEF_LABELS: Record<Relief, string> = { none: "Didn't take any", helped: "Took some, it helped", some: "Helped a little", no: "Didn't help" };
+export const RELIEF_SHORT: Record<Relief, string> = { none: "no pain relief", helped: "pain relief helped", some: "pain relief helped a little", no: "pain relief didn't help" };
+
 export type Profile = {
   id: string;
   role: Role;
@@ -29,6 +42,12 @@ export type DailyLog = {
   energy: number | null;
   signs: Sign[];
   note: string | null;
+  /** Pad, tampon or cup changes that day (period days). */
+  pads?: number | null;
+  /** Clots bigger than a ₹2 coin (about 2.5 cm). */
+  clots?: boolean | null;
+  relief?: Relief | null;
+  extras?: Extra[];
 };
 
 export type Period = { id?: string; start_date: string; end_date: string | null };

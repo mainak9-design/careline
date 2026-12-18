@@ -108,6 +108,12 @@ export function warningFlags(logs: DailyLog[], periods: Period[], today = todayF
     flags.push({ id: `pain-${current.from}`, level: "soon", date: painful[painful.length - 1].log_date,
       title: `Pain 8/10 or higher on ${painful.length} days`, action: "Contact your doctor if your usual pain relief isn't helping." });
 
+  // Clots bigger than about 2.5 cm on several days are one of the NHS signs of heavy periods.
+  const clotted = logs.filter((l) => l.log_date >= current.from && l.clots === true);
+  if (clotted.length >= 2)
+    flags.push({ id: `clots-${current.from}`, level: "discuss", date: clotted[clotted.length - 1].log_date,
+      title: `Large clots on ${clotted.length} days this cycle`, action: "Worth discussing with your doctor: it can be a sign of heavy periods." });
+
   const lengths = cycleLengths(sorted);
   const lastTwo = lengths.slice(-2);
   if (lastTwo.length === 2 && lastTwo.every((n) => n < 21 || n > 35))

@@ -20,6 +20,8 @@ import { InstallCard } from "@/components/Pwa";
 import { CommunityNudge, InsightCard, PatternCards, ReminderCard } from "@/components/Engage";
 import { todaysInsight } from "@/lib/insights";
 import { findPatterns } from "@/lib/patterns";
+import { FirstWeekCard, PatternProgress, PeriodNumbersCard } from "@/components/EarlyWins";
+import { firstWeek, patternProgress, periodNumbers } from "@/lib/early";
 
 /** The patient home, given its data. The real page loads it from Supabase; /dev/patient passes fictional data. */
 export function HomeView({ name, logs, periods, plans, joined = false, demo = false, forceIntro = false }: {
@@ -48,6 +50,8 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
   const recent = logs.slice(-31);
   const insight = todaysInsight(logs, periods);
   const patterns = findPatterns(logs, periods);
+  const periodNums = periodNumbers(logs, periods);
+  const week = firstWeek(logs);
 
   return (
     <div className="space-y-6">
@@ -96,7 +100,11 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
         <Reveal delay={0.08} className="space-y-6"><CommunityNudge base={base} demo={demo} />{!questOpen && <ReminderCard demo={demo} dismissible />}</Reveal>
       </div>
 
-      {patterns.length > 0 && <Reveal><PatternCards patterns={patterns} /></Reveal>}
+      {periodNums && <Reveal><PeriodNumbersCard p={periodNums} /></Reveal>}
+      {week && <Reveal><FirstWeekCard w={week} /></Reveal>}
+      {patterns.length > 0
+        ? <Reveal><PatternCards patterns={patterns} /></Reveal>
+        : logs.length > 0 && <Reveal><PatternProgress {...patternProgress(logs, periods)} /></Reveal>}
 
       {!questOpen && !demo && <InstallCard />}
 

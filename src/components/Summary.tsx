@@ -1,5 +1,6 @@
 import { compareWords, stats, windows, type Flag } from "@/lib/cycle";
 import { addDays, rangeLabel, shortDate, today } from "@/lib/dates";
+import { detailsLine } from "@/lib/log-details";
 import { METRICS, SIGN_LABELS, type DailyLog, type Metric, type Period } from "@/lib/types";
 import { FlagCard } from "./FlagCard";
 import { MetricPebble, METRIC_META } from "./Pebble";
@@ -58,6 +59,7 @@ export function DayList({ logs, periods, days = 21, metrics = [...METRICS] }: { 
                       <span key={m} className="tabular-nums"><span style={{ color: METRIC_META[m].colour }} className="font-semibold">{METRIC_META[m].label}</span> {l[m] ?? "–"}</span>
                     ))}
                   </div>
+                  {detailsLine(l) && <p className="text-[14px] mt-1">{detailsLine(l)}</p>}
                   {l.signs.length > 0 && <p className="text-[14px] text-soon mt-1">{l.signs.map((s) => SIGN_LABELS[s]).join(" · ")}</p>}
                   {l.note && <p className="text-[14px] text-whisper mt-1 break-words">&ldquo;{l.note}&rdquo;</p>}
                 </div>

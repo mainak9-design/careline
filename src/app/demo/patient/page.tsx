@@ -6,7 +6,7 @@ import { DemoShell } from "../DemoShell";
 
 export default async function DemoPatientHome(props: PageProps<"/demo/patient">) {
   const sp = await props.searchParams;
-  const state = sp.state === "new" ? "new" : sp.state === "joined" ? "joined" : "active";
+  const state = sp.state === "new" ? "new" : sp.state === "joined" ? "joined" : sp.state === "week" ? "week" : "active";
   const d = demoPatient(state, sp.shared !== "0");
   const t = today();
   if (typeof sp.log === "string" && sp.log) {

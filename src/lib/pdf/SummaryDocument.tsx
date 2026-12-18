@@ -1,4 +1,5 @@
 import { Circle, Defs, Document, Ellipse, Page, RadialGradient, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { detailsLine } from "@/lib/log-details";
 import { compareWords, cycleLengths, estimateNext, stats, warningFlags, windows } from "../cycle";
 import { addDays, rangeLabel, shortDate, today as todayFn } from "../dates";
 import { findPatterns } from "../patterns";
@@ -185,7 +186,7 @@ export function SummaryDocument({ name, logs, periods, doctor, followUp, metrics
           <View style={[s.row, { borderBottomWidth: 1, borderBottomColor: C.hairline }]} fixed>
             <Text style={[s.th, { width: 62 }]}>Date</Text>
             {metrics.map((m) => <Text key={m} style={[s.th, { width: 44 }]}>{LABEL[m]}</Text>)}
-            <Text style={[s.th, { flex: 1 }]}>Warning signs · note</Text>
+            <Text style={[s.th, { flex: 1 }]}>Signs · details · note</Text>
           </View>
           {recent.length === 0 && <Text style={[s.td, s.whisper]}>Nothing logged in the last 60 days.</Text>}
           {recent.map((l) => (
@@ -194,6 +195,7 @@ export function SummaryDocument({ name, logs, periods, doctor, followUp, metrics
               {metrics.map((m) => <Text key={m} style={[s.td, { width: 44, color: typeof l[m] === "number" ? COL[m][2] : C.whisper }]}>{typeof l[m] === "number" ? l[m] : "–"}</Text>)}
               <Text style={[s.td, { flex: 1 }]}>
                 {l.signs.length ? <Text style={{ color: C.soon }}>{l.signs.map((x) => SIGN_LABELS[x]).join(" · ")}{l.note ? "  " : ""}</Text> : null}
+                {detailsLine(l) ? <Text>{detailsLine(l)}{l.note ? "  " : ""}</Text> : null}
                 {l.note ? <Text style={s.whisper}>&ldquo;{l.note}&rdquo;</Text> : null}
               </Text>
             </View>

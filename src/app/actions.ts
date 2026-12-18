@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import { getSession } from "@/lib/data";
 import { addDays, daysBetween, today } from "@/lib/dates";
 import { safeNext } from "@/lib/safe-next";
-import { METRICS, SIGNS, type Metric, type ShareStatus, type Sign } from "@/lib/types";
+import { EXTRAS, METRICS, RELIEFS, SIGNS, type Extra, type Metric, type Relief, type ShareStatus, type Sign } from "@/lib/types";
 
 export type ActionResult = { ok: boolean; error?: string; field?: string; id?: string };
 
@@ -156,6 +156,7 @@ export type LogInput = {
   values: Partial<Record<Metric, number | null>>;
   signs: Sign[];
   note: string;
+  details?: { pads: number | null; clots: boolean | null; relief: Relief | null; extras: Extra[] };
 };
 
 export async function saveLog(input: LogInput): Promise<ActionResult> {
@@ -182,9 +183,22 @@ export async function saveLog(input: LogInput): Promise<ActionResult> {
   const note = input.note.trim();
   if (note.length > 500) return fail("Keep your note under 500 characters.", "note");
   row.note = note || null;
+  const d = input.details;
+  const extra: Record<string, unknown> = {};
+  if (d) {
+    if (d.pads !== null && (!Number.isInteger(d.pads) || d.pads < 0 || d.pads > 40)) return fail("Changes must be a whole number from 0 to 40.", "pads");
+    if (d.relief !== null && !(RELIEFS as readonly string[]).includes(d.relief)) return fail("Choose how pain relief went.", "relief");
+    const extras = d.extras.filter((x): x is Extra => (EXTRAS as readonly string[]).includes(x));
+    Object.assign(extra, { pads: d.pads, clots: d.clots, relief: d.relief, extras });
+    if (d.pads !== null || d.clots !== null || d.relief !== null || extras.length) any = true;
+  }
   if (!any) return fail("Pick at least one pebble or sign to log.", "values");
 
-  const { error } = await supabase.from("daily_logs").upsert(row, { onConflict: "patient_id,log_date" });
+  let { error } = await supabase.from("daily_logs").upsert({ ...row, ...extra }, { onConflict: "patient_id,log_date" });
+  // Until supabase/004 has run, the new columns don't exist: save the core log rather than nothing.
+  if (error && Object.keys(extra).length && /column|schema cache/i.test(error.message)) {
+    ({ error } = await supabase.from("daily_logs").upsert(row, { onConflict: "patient_id,log_date" }));
+  }
   if (error) return fail("We couldn't save this. Check your connection and retry.");
   revalidatePath("/patient", "layout");
   return { ok: true };

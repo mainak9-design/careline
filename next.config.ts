@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 // Careline reads the signed-in user's cookies on almost every page,
 // so it uses the classic dynamic rendering model instead of Cache Components.
 const nextConfig: NextConfig = {
+  experimental: {
+    // Seller photos are shrunk in the browser (each under 1 MB, at most 4); Vercel caps a request at 4.5 MB.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   async headers() {
     return [
       {

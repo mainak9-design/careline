@@ -3,7 +3,7 @@ import type { PatientPlan } from "./data";
 import type { DailyLog, Period } from "./types";
 
 /** Fictional data for previews, tests and the intro. Never real patients. */
-export function demoPatient(state: "new" | "joined" | "active" = "active", shared = true) {
+export function demoPatient(state: "new" | "joined" | "week" | "active" = "active", shared = true) {
   const t = today();
   if (state === "new") return { name: "Priya Nair", logs: [] as DailyLog[], periods: [] as Period[], plans: [] as PatientPlan[] };
   if (state === "joined") return {
@@ -15,6 +15,19 @@ export function demoPatient(state: "new" | "joined" | "active" = "active", share
       share: { plan_id: "priya", status: shared ? "active" : "paused" }, reviews: [],
     }] as unknown as PatientPlan[],
   };
+  if (state === "week") {
+    // A new user, eight days in: one short period logged, no doctor yet. Shows the early rewards.
+    const periods: Period[] = [{ id: "w1", start_date: addDays(t, -7), end_date: addDays(t, -3) }];
+    const rows: [number, number, number, number, number, number | null][] = [
+      // daysAgo, pain, flow, mood, energy, pads
+      [8, 2, 0, 6, 6, null], [7, 6, 7, 4, 3, 7], [6, 5, 6, 5, 3, 6], [5, 3, 4, 6, 5, 4], [3, 1, 1, 7, 6, 1], [2, 1, 0, 8, 7, null], [1, 2, 0, 7, 6, null],
+    ];
+    const logs = rows.map(([i, pain, flow, mood, energy, pads]) => ({
+      id: `w${i}`, log_date: addDays(t, -i), pain, flow, mood, energy, pads, clots: i === 7 ? false : null,
+      relief: i === 7 ? "some" : i === 6 ? "helped" : null, extras: i === 8 ? ["bloating"] : [], signs: [], note: i === 7 ? "Hot water bag and rest helped." : null,
+    })) as DailyLog[];
+    return { name: "Priya Nair", logs, periods, plans: [] as PatientPlan[] };
+  }
   const periods: Period[] = [
     { id: "p1", start_date: addDays(t, -47), end_date: addDays(t, -42) },
     { id: "p2", start_date: addDays(t, -18), end_date: addDays(t, -13) },
@@ -36,6 +49,10 @@ export function demoPatient(state: "new" | "joined" | "active" = "active", share
       flow: p ? FLOW[pd] : i === 29 ? 1 : 0,
       mood: p ? MOOD[pd] : preWeek ? 4 + (w > 0 ? 1 : 0) : 7 + w,
       energy: p ? ENERGY[pd] : preWeek ? 4 + (w < 0 ? -1 : 0) : 6 + w,
+      pads: p ? [8, 7, 5, 4, 2, 1][pd] : null,
+      clots: p ? (pd <= 1 && p.id === "p2" ? true : pd <= 2 ? false : null) : null,
+      relief: p && pd <= 2 ? (pd === 0 ? "some" : "helped") : null,
+      extras: preWeek ? (["bloating", ...(i % 2 ? ["acne"] : []), ...(i % 3 === 0 ? ["poor_sleep"] : [])] as DailyLog["extras"]) : [],
       signs: i === 29 ? ["between"] : [], note: i === 17 ? "Cramps eased after lunch with a hot water bottle." : i === 21 ? "Snappy and teary today, felt bloated." : null,
     } as DailyLog);
   }

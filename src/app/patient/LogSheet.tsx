@@ -13,7 +13,7 @@ import { respondTo, type Response } from "@/lib/empathy";
 import { demoHere } from "@/lib/demo-state";
 import { track } from "@/lib/analytics";
 import { addDays, shortDate, today } from "@/lib/dates";
-import { METRICS, SIGNS, SIGN_LABELS, type DailyLog, type Metric, type Sign } from "@/lib/types";
+import { EXTRAS, EXTRA_LABELS, METRICS, RELIEFS, RELIEF_LABELS, SIGNS, SIGN_LABELS, type DailyLog, type Extra, type Metric, type Relief, type Sign } from "@/lib/types";
 
 type Values = Partial<Record<Metric, number | null>>;
 
@@ -60,6 +60,11 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
   });
   const [signs, setSigns] = useState<Sign[]>(pick(t)?.signs ?? []);
   const [note, setNote] = useState(pick(t)?.note ?? "");
+  const [pads, setPads] = useState<number | null>(pick(t)?.pads ?? null);
+  const [clots, setClots] = useState<boolean | null>(pick(t)?.clots ?? null);
+  const [relief, setRelief] = useState<Relief | null>(pick(t)?.relief ?? null);
+  const [extras, setExtras] = useState<Extra[]>(pick(t)?.extras ?? []);
+  const [moreOpen, setMoreOpen] = useState((pick(t)?.extras ?? []).length > 0);
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [saved, setSaved] = useState<{ response: Response; metric: Metric; milestone: string | null; soaking: boolean } | null>(null);
   const [intro, setIntro] = useState(firstTime);
@@ -79,14 +84,19 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
   function changeDate(d: string) {
     const l = pick(d);
     setDate(d); setValues(fromLog(l)); setSigns(l?.signs ?? []); setNote(l?.note ?? ""); setError(null);
+    setPads(l?.pads ?? null); setClots(l?.clots ?? null); setRelief(l?.relief ?? null); setExtras(l?.extras ?? []); setMoreOpen((l?.extras ?? []).length > 0);
   }
 
+  const bleeding = typeof values.flow === "number" && values.flow > 0;
+  const hurting = typeof values.pain === "number" && values.pain > 0;
+  const chip = (on: boolean) => `min-h-11 px-4 rounded-full text-[15px] font-medium border transition-colors ${on ? "bg-accent text-white border-accent" : "bg-surface border-hairline hover:border-ink/30"}`;
   const hasPrevious = date !== t ? !!recent.find((l) => l.log_date === date) : !!existing;
 
   function submit() {
     setError(null);
     start(async () => {
-      const res = demo ? { ok: true as const, error: undefined, field: undefined } : await saveLog({ log_date: date, values, signs, note });
+      const res = demo ? { ok: true as const, error: undefined, field: undefined } : await saveLog({ log_date: date, values, signs, note, details: {
+        pads: bleeding ? pads : null, clots: bleeding ? clots : null, relief: hurting ? relief : null, extras } });
       if (!res.ok) { setError({ text: res.error ?? "Something went wrong. Retry.", field: res.field }); return; }
       track("log_saved", { role: "patient" });
       if (!demo) router.refresh();
@@ -221,6 +231,60 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
                   </motion.div>
                 ))}
               </AnimatePresence>
+
+              <AnimatePresence initial={false}>
+                {bleeding && (
+                  <motion.div key="period" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                    <div className="mt-3 rounded-[20px] bg-canvas p-4 space-y-4">
+                      <div className="flex items-center gap-2"><MetricPebble metric="flow" size={22} /><p><span className="block font-medium">Period details</span><span className="block text-whisper text-[14px]">optional, helps your doctor</span></p></div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span id="pads-l" className="min-w-0"><span className="block text-[15px]">Pad, tampon or cup changes</span><span className="block text-[13px] text-whisper">so far today</span></span>
+                        <div role="group" aria-labelledby="pads-l" className="flex items-center gap-1.5 shrink-0">
+                          <button type="button" aria-label="One fewer change" className="size-11 rounded-full bg-surface border border-hairline text-[20px] leading-none" onClick={() => setPads((v) => (v === null || v === 0 ? null : v - 1))}>−</button>
+                          <output aria-live="polite" aria-label="Changes" className="w-9 text-center text-[20px] font-semibold tabular-nums">{pads ?? "–"}</output>
+                          <button type="button" aria-label="One more change" className="size-11 rounded-full bg-surface border border-hairline text-[20px] leading-none" onClick={() => setPads((v) => Math.min(40, (v ?? 0) + 1))}>+</button>
+                        </div>
+                      </div>
+                      <div>
+                        <p id="clots-l" className="text-[15px]">Clots bigger than a ₹2 coin?</p>
+                        <div role="group" aria-labelledby="clots-l" className="flex gap-2 mt-2">
+                          {([[false, "No"], [true, "Yes"]] as const).map(([v, l]) => (
+                            <button key={l} type="button" aria-pressed={clots === v} className={chip(clots === v)} onClick={() => setClots((c) => (c === v ? null : v))}>{l}</button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+                {hurting && (
+                  <motion.div key="relief" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                    <div className="mt-3 rounded-[20px] bg-canvas p-4">
+                      <p id="relief-l" className="font-medium flex items-center gap-2"><MetricPebble metric="pain" size={22} />Pain relief today <span className="text-whisper font-normal text-[14px]">optional</span></p>
+                      <div role="group" aria-labelledby="relief-l" className="flex flex-wrap gap-2 mt-3">
+                        {RELIEFS.map((r) => <button key={r} type="button" aria-pressed={relief === r} className={chip(relief === r)} onClick={() => setRelief((v) => (v === r ? null : r))}>{RELIEF_LABELS[r]}</button>)}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="mt-3">
+                <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className="pb-link font-medium min-h-11">
+                  {moreOpen ? "Hide more signs" : `More signs${extras.length ? ` (${extras.length})` : ""}: acne, bloating, sleep…`}
+                </button>
+                <AnimatePresence initial={false}>
+                  {moreOpen && (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                      <div role="group" aria-label="More signs" className="flex flex-wrap gap-2 pt-2 pb-1">
+                        {EXTRAS.map((x) => {
+                          const on = extras.includes(x);
+                          return <button key={x} type="button" aria-pressed={on} className={chip(on)} onClick={() => setExtras((v) => (on ? v.filter((y) => y !== x) : [...v, x]))}>{EXTRA_LABELS[x]}</button>;
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </fieldset>
 
             <fieldset className="mt-5 rounded-[20px] border border-hairline p-4">

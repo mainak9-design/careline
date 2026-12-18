@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
-import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Cancel01Icon, CheckmarkCircle02Icon, ImageAdd02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { track } from "@/lib/analytics";
 import { submitSellerEnquiry, type SellerResult } from "../actions";
@@ -14,7 +14,57 @@ const CATS = [
   ["other", "Something else"],
 ] as const;
 
+const MAX_PHOTOS = 4;
+
+/** Shrink a photo in the browser: longest side 1600 px, JPEG, under ~900 KB. Keeps uploads fast and under the server limit. */
+async function shrink(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  let out: Blob | null = null;
+  for (const q of [0.85, 0.75, 0.62, 0.5]) {
+    out = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
+    if (out && out.size <= 900_000) break;
+  }
+  if (!out) throw new Error("shrink");
+  return out;
+}
+
+type Photo = { id: string; blob: Blob; url: string; name: string };
+
 export function SellForm() {
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const photosRef = useRef<Photo[]>([]);
+  useEffect(() => { photosRef.current = photos; }, [photos]);
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  async function addPhotos(list: FileList | null) {
+    if (!list?.length) return;
+    setPhotoNote(null); setBusy(true);
+    const room = MAX_PHOTOS - photos.length;
+    const picked = [...list].slice(0, room);
+    const added: Photo[] = [];
+    for (const f of picked) {
+      if (!f.type.startsWith("image/")) { setPhotoNote(`${f.name} isn't an image.`); continue; }
+      try {
+        const blob = await shrink(f);
+        added.push({ id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob), name: f.name });
+      } catch { setPhotoNote(`${f.name} couldn't be read. Try a JPG or PNG.`); }
+    }
+    if (list.length > room) setPhotoNote(`Up to ${MAX_PHOTOS} photos. The extra ones weren't added.`);
+    setPhotos((p) => [...p, ...added]); setBusy(false);
+  }
+  function removePhoto(id: string) {
+    setPhotos((p) => { const gone = p.find((x) => x.id === id); if (gone) URL.revokeObjectURL(gone.url); return p.filter((x) => x.id !== id); });
+  }
+
   const [state, action, pending] = useActionState<SellerResult, FormData>(submitSellerEnquiry, { ok: false });
   const done = useRef<HTMLDivElement>(null);
   useEffect(() => { if (state.ok) { track("seller_enquiry_sent"); done.current?.focus(); } }, [state.ok]);
@@ -33,7 +83,8 @@ export function SellForm() {
   }
 
   return (
-    <form action={action} className="pb-card p-6 sm:p-9 space-y-5" noValidate>
+    <form action={(fd) => { photos.forEach((p, i) => fd.append("photos", new File([p.blob], `${i}.jpg`, { type: "image/jpeg" }))); return action(fd); }}
+      className="pb-card p-6 sm:p-9 space-y-5" noValidate>
       <h2 className="text-[24px]">Your details</h2>
       {/* honeypot: hidden from people and screen readers */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
@@ -57,6 +108,34 @@ export function SellForm() {
       <div><label htmlFor="certifications" className="field-label">Certificates and licences <span className="text-whisper font-normal">(optional)</span></label>
         <input id="certifications" name="certifications" className="field" maxLength={300} aria-describedby="cert-hint" {...inv("certifications")} />
         <p id="cert-hint" className="field-hint mt-1">For example BIS, ISO 13485, CDSCO registration or lab reports.</p>{err("certifications")}</div>
+      <div>
+        <p id="photos-l" className="field-label">Product photos <span className="text-whisper font-normal">(optional, up to {MAX_PHOTOS})</span></p>
+        <p className="field-hint mb-2">The product, its packaging and any certificate. They stay private to the Careline team.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" role="group" aria-labelledby="photos-l">
+          {photos.map((p) => (
+            <div key={p.id} className="relative aspect-square rounded-[18px] overflow-hidden bg-canvas border border-hairline">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the seller's own file */}
+              <img src={p.url} alt={`Preview of ${p.name}`} className="size-full object-cover" />
+              <button type="button" onClick={() => removePhoto(p.id)} aria-label={`Remove ${p.name}`}
+                className="absolute top-1.5 right-1.5 grid place-items-center size-9 rounded-full bg-white/90 shadow"><Icon icon={Cancel01Icon} size={16} /></button>
+            </div>
+          ))}
+          {photos.length < MAX_PHOTOS && (
+            <label className={`aspect-square rounded-[18px] border-2 border-dashed border-hairline hover:border-accent/50 bg-canvas grid place-items-center text-center cursor-pointer transition-colors p-3 focus-within:ring-2 focus-within:ring-accent ${busy ? "opacity-60" : ""}`}>
+              <span className="grid justify-items-center gap-1.5 text-[14px] text-whisper">
+                <Icon icon={ImageAdd02Icon} size={26} />
+                {busy ? "Preparing…" : photos.length ? "Add another" : "Add photos"}
+              </span>
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only"
+                aria-describedby={state.field === "photos" ? "photos-err" : undefined}
+                onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} disabled={busy} />
+            </label>
+          )}
+        </div>
+        {photoNote && <p className="field-hint mt-2" role="status">{photoNote}</p>}
+        {err("photos")}
+      </div>
+
       <div><label htmlFor="message" className="field-label">Anything else <span className="text-whisper font-normal">(optional)</span></label><textarea id="message" name="message" className="field min-h-28" maxLength={1000} {...inv("message")} />{err("message")}</div>
 
       <label className="flex items-start gap-3 cursor-pointer">
@@ -66,7 +145,7 @@ export function SellForm() {
       {err("agree")}
       {state.error && !state.field && <p role="alert" className="field-error">{state.error}</p>}
       {state.error && state.field && <p role="alert" className="sr-only">{state.error}</p>}
-      <button className="btn btn-primary w-full sm:w-auto" disabled={pending}>{pending ? "Sending…" : "Send to Careline"}</button>
+      <button className="btn btn-primary w-full sm:w-auto" disabled={pending || busy}>{pending ? "Sending…" : "Send to Careline"}</button>
       <p className="text-[13px] text-whisper">We use these details only to reply about selling on Careline. See our <Link href="/privacy" className="pb-link">Privacy policy</Link> and <Link href="/terms" className="pb-link">Terms</Link>.</p>
     </form>
   );
