@@ -2,6 +2,7 @@ import { Download01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { ReplayIntro } from "@/components/IntroStory";
 import { Enter } from "@/components/motion";
+import { DownloadSummary, ReminderCard } from "@/components/Engage";
 import { ShareControls } from "@/app/patient/settings/ShareControls";
 import { shortDate } from "@/lib/dates";
 import { demoPatient } from "@/lib/demo-data";
@@ -24,6 +25,13 @@ export default function DemoSettings() {
             <p className="text-whisper text-[15px] mb-4">{p.doctor?.clinic} · follow-up {shortDate(p.follow_up_date)}</p>
             <ShareControls planId={p.id} status="active" demo />
           </div>
+        </section>
+        <section className="space-y-3">
+          <h2 className="text-[22px]">Reminders</h2>
+          <ReminderCard demo />
+        </section>
+        <section className="pb-card p-6 space-y-3">
+          <DownloadSummary href="/demo/patient/summary" />
         </section>
         <section className="pb-card p-6 space-y-3">
           <h2 className="text-[22px]">New to Careline?</h2>

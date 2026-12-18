@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { Add01Icon, ChartLineData01Icon, Home01Icon, Shield01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Book02Icon, ChartLineData01Icon, Home01Icon, MessageMultiple01Icon, Shield01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "./Icon";
 
-const ICONS = { home: Home01Icon, timeline: ChartLineData01Icon, sharing: Shield01Icon, followups: UserGroupIcon, new: Add01Icon };
+const ICONS = { home: Home01Icon, timeline: ChartLineData01Icon, sharing: Shield01Icon, followups: UserGroupIcon, new: Add01Icon, community: MessageMultiple01Icon, learn: Book02Icon };
 export type NavLink = { href: string; label: string; short: string; icon: keyof typeof ICONS };
 
 function useActive(links: NavLink[]) {

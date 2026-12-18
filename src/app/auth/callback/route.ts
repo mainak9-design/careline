@@ -10,7 +10,12 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}/onboarding?next=${encodeURIComponent(next)}`);
+    if (!error) {
+      const dest = `/onboarding?next=${encodeURIComponent(next)}`;
+      // Signed in from the phone view: reopen the app inside the phone frame.
+      if (searchParams.get("phone") === "1") return NextResponse.redirect(`${origin}/phone?src=${encodeURIComponent(dest)}`);
+      return NextResponse.redirect(`${origin}${dest}`);
+    }
   }
   return NextResponse.redirect(`${origin}/login?error=signin`);
 }

@@ -6,7 +6,7 @@ import { NavLinks, TabBar, type NavLink } from "./NavLinks";
 
 export function AppHeader({ role, name, base = "", demo = false }: { role: "patient" | "doctor"; name: string; base?: string; demo?: boolean }) {
   const links: NavLink[] = role === "patient"
-    ? [{ href: "/patient", label: "Home", short: "Home", icon: "home" }, { href: "/patient/timeline", label: "Timeline", short: "Timeline", icon: "timeline" }, { href: "/patient/settings", label: "Sharing & data", short: "Sharing", icon: "sharing" }]
+    ? [{ href: "/patient", label: "Home", short: "Home", icon: "home" }, { href: "/patient/timeline", label: "Timeline", short: "Timeline", icon: "timeline" }, { href: "/patient/community", label: "Community", short: "Community", icon: "community" }, { href: "/patient/learn", label: "Learn", short: "Learn", icon: "learn" }, { href: "/patient/settings", label: "Sharing & data", short: "Sharing", icon: "sharing" }]
     : [{ href: "/doctor", label: "Follow-ups", short: "Follow-ups", icon: "followups" }, { href: "/doctor/new", label: "New plan", short: "New plan", icon: "new" }];
   if (base) links.forEach((l) => { l.href = base + l.href; });
   return (

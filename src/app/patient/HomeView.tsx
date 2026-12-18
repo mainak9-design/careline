@@ -17,6 +17,9 @@ import { PeriodCard } from "./PeriodCard";
 import { TodayCard } from "./TodayCard";
 import { IntroGate } from "@/components/IntroStory";
 import { InstallCard } from "@/components/Pwa";
+import { CommunityNudge, InsightCard, PatternCards, ReminderCard } from "@/components/Engage";
+import { todaysInsight } from "@/lib/insights";
+import { findPatterns } from "@/lib/patterns";
 
 /** The patient home, given its data. The real page loads it from Supabase; /dev/patient passes fictional data. */
 export function HomeView({ name, logs, periods, plans, joined = false, demo = false, forceIntro = false }: {
@@ -43,6 +46,8 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
   const questOpen = logs.length === 0 || periods.length === 0;
   const greeting = todayLog ? respondTo(todayLog, todayLog.signs, t, null) : null;
   const recent = logs.slice(-31);
+  const insight = todaysInsight(logs, periods);
+  const patterns = findPatterns(logs, periods);
 
   return (
     <div className="space-y-6">
@@ -85,6 +90,13 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
           {est.state === "ok" && <p className="text-[14px] text-whisper mt-1">An estimate from your last cycles, not for contraception.</p>}
         </Reveal>
       </div>
+
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <Reveal><InsightCard insight={insight} /></Reveal>
+        <Reveal delay={0.08} className="space-y-6"><CommunityNudge base={base} demo={demo} />{!questOpen && <ReminderCard demo={demo} dismissible />}</Reveal>
+      </div>
+
+      {patterns.length > 0 && <Reveal><PatternCards patterns={patterns} /></Reveal>}
 
       {!questOpen && !demo && <InstallCard />}
 

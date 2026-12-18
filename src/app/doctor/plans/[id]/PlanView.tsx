@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { DownloadSummary, PatternCards } from "@/components/Engage";
+import { findPatterns } from "@/lib/patterns";
 import { ArrowLeft01Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { TrackOnView } from "@/components/Analytics";
 import { Icon } from "@/components/Icon";
@@ -55,7 +57,9 @@ export function PlanView({ plan, status, reviews, logs, periods, origin, demo = 
         <Fact label="Periods logged" value={String(periods.length)} sub={est.state === "ok" ? `next around ${rangeLabel(est.from, est.to)}` : est.state === "varies" ? "cycles vary" : "estimate needs 2"} />
         <Fact label="Warning signs" value={String(flags.length)} sub={flags.length ? "listed below, newest first" : "none from her logs"} />
       </div>
+      <div className="flex gap-2 flex-wrap"><DownloadSummary href={`${base}/doctor/plans/${plan.id}/summary`} label="Download PDF summary" quiet /></div>
       <FlagList flags={flags} empty="None from her logs." />
+      <PatternCards patterns={findPatterns(logs, periods).filter((p) => plan.track_items.includes(p.metric))} />
       <CycleCompare logs={logs} periods={periods} metrics={plan.track_items} />
       <DayList logs={logs} periods={periods} metrics={plan.track_items} days={28} />
       <section aria-labelledby="review-h" className="pb-card p-6 sm:p-8">

@@ -1,6 +1,7 @@
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { Enter } from "@/components/motion";
+import { DownloadSummary, ReminderCard } from "@/components/Engage";
 import { ReplayIntro } from "@/components/IntroStory";
 import { loadPatientPlans, requireRole } from "@/lib/data";
 import { shortDate } from "@/lib/dates";
@@ -30,6 +31,11 @@ export default async function Settings() {
         )) : <p className="text-whisper">No doctors connected. Nobody else can see your logs.</p>}
       </section>
 
+      <section aria-labelledby="remind-h" className="space-y-3">
+        <h2 id="remind-h" className="text-[22px]">Reminders</h2>
+        <ReminderCard />
+      </section>
+
       <section aria-labelledby="help-h" className="pb-card p-6 space-y-3">
         <h2 id="help-h" className="text-[22px]">New to Careline?</h2>
         <p className="text-whisper">A 25-second tour of the pebbles, your jar and sharing.</p>
@@ -38,7 +44,8 @@ export default async function Settings() {
 
       <section aria-labelledby="data-h" className="pb-card p-6 space-y-4">
         <h2 id="data-h" className="text-[22px]">Your data</h2>
-        <a href="/patient/export" className="btn btn-quiet" download><Icon icon={Download01Icon} size={18} />Download my data</a>
+        <div className="flex gap-2 flex-wrap"><DownloadSummary href="/patient/summary" />
+        <a href="/patient/export" className="btn btn-quiet" download><Icon icon={Download01Icon} size={18} />Download my data (CSV)</a></div>
         <DeleteData />
       </section>
     </div>

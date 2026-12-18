@@ -1,6 +1,8 @@
 import { TrackOnView } from "@/components/Analytics";
 import { CycleCompare, DayList, FlagList } from "@/components/Summary";
 import { Enter } from "@/components/motion";
+import { DownloadSummary, PatternCards } from "@/components/Engage";
+import { findPatterns } from "@/lib/patterns";
 import { warningFlags } from "@/lib/cycle";
 import { loadHealth, requireRole } from "@/lib/data";
 import { shortDate } from "@/lib/dates";
@@ -19,6 +21,8 @@ export default async function Timeline() {
         <h1 className="text-[34px] sm:text-[44px]">Your timeline</h1>
         <p className="text-whisper mt-1">{logs.length ? `${logs.length} days logged since ${shortDate(logs[0].log_date)}` : "Nothing logged yet. Your first log starts the story."}</p>
       </Enter>
+      {logs.length > 0 && <div><DownloadSummary href="/patient/summary" /></div>}
+      <PatternCards patterns={findPatterns(logs, periods)} />
       <CycleCompare logs={logs} periods={periods} />
       <FlagList flags={flags} empty="None from what you've logged. If something worries you, contact your doctor anyway." />
       <section aria-labelledby="periods-h" className="pb-card p-6 sm:p-8">

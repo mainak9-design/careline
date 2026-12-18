@@ -10,7 +10,7 @@ const sub = (cb: () => void) => { window.addEventListener("resize", cb); return 
 const size = () => `${window.innerWidth}x${window.innerHeight}`;
 
 /** A realistic phone: bezel, dynamic island, status bar, home indicator, the live app inside. */
-function Phone({ src, title, scale }: { src: string; title: string; scale: number }) {
+export function Phone({ src, title, scale }: { src: string; title: string; scale: number }) {
   return (
     <div style={{ width: (W + BEZEL * 2) * scale, height: (H + BEZEL * 2) * scale }}>
       <div className="origin-top-left rounded-[64px] bg-[#1c1b1a] shadow-[0_40px_90px_-20px_rgba(40,20,35,.55),inset_0_0_0_2px_#3a3634]"

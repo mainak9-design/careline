@@ -100,3 +100,12 @@ src/components/*            Pebble design system: pebbles, moon, motion, cards
 T1 invite created · T2 expired code rejected · T3 pain ≥8 on two days flags · T4 paused sharing hides data (API) ·
 T5 invalid inputs rejected · T6 estimate hidden until 2 periods · T7 reviewed badge · T8 reduced motion ·
 T9 data present on another device · T10 five-person usability run.
+
+## Community, Learn, reminders and PDF summary
+
+1. **Database:** run `supabase/002_community_reminders.sql` once in Supabase → SQL Editor (after `schema.sql`).
+2. **Env vars** (in `.env.local` and Vercel → Settings → Environment Variables):
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
+   Generate VAPID keys with `npx web-push generate-vapid-keys`. Never commit them.
+3. **Reminders** run from `vercel.json` crons at 09:00 and 20:00 IST. On iPhone they need the app added to the Home Screen (iOS 16.4+).
+4. **Phone view for live demos:** open `/phone` in a desktop browser (e.g. `/phone?src=/demo/patient`).

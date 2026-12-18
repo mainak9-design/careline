@@ -9,11 +9,17 @@ export function GoogleButton({ next = "/" }: { next?: string }) {
     setBusy(true);
     setError(null);
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
+    // Inside the /phone frame, Google refuses to be framed: send the whole tab, come back into the frame.
+    const framed = window.self !== window.top;
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}${framed ? "&phone=1" : ""}`,
+        skipBrowserRedirect: framed,
+      },
     });
-    if (error) { setError("Google sign-in didn't start. Please try again."); setBusy(false); }
+    if (error) { setError("Google sign-in didn't start. Please try again."); setBusy(false); return; }
+    if (framed && data?.url) window.top!.location.href = data.url;
   }
   return (
     <div>

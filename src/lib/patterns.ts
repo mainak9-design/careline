@@ -1,0 +1,58 @@
+import { addDays, daysBetween } from "./dates";
+import { METRICS, type DailyLog, type Metric, type Period } from "./types";
+
+export type Pattern = { id: string; metric: Metric; title: string; detail: string };
+
+const NAME: Record<Metric, string> = { pain: "pain", flow: "flow", mood: "mood", energy: "energy" };
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/**
+ * Pattern reveals: plain observations from her own logs once two cycles exist.
+ * Observations only, never interpretations or diagnoses.
+ */
+export function findPatterns(logs: DailyLog[], periods: Period[]): Pattern[] {
+  const starts = [...periods].map((p) => p.start_date).sort();
+  if (starts.length < 2) return [];
+  const out: Pattern[] = [];
+  const cycleDayOf = (d: string) => {
+    const s = starts.filter((x) => x <= d).at(-1);
+    return s ? daysBetween(s, d) + 1 : null;
+  };
+
+  for (const m of METRICS) {
+    const all = logs.map((l) => l[m]).filter((v): v is number => typeof v === "number");
+    if (all.length < 10) continue;
+    const overall = avg(all);
+    // Peak cycle day (needs the same day seen in at least two cycles).
+    const byDay = new Map<number, number[]>();
+    for (const l of logs) {
+      const v = l[m]; const cd = cycleDayOf(l.log_date);
+      if (typeof v !== "number" || !cd || cd > 40) continue;
+      byDay.set(cd, [...(byDay.get(cd) ?? []), v]);
+    }
+    let best: { day: number; value: number } | null = null;
+    for (const [day, vs] of byDay) {
+      if (vs.length < 2) continue;
+      const a = avg(vs);
+      if (!best || a > best.value) best = { day, value: a };
+    }
+    if (best && (m === "pain" || m === "flow") && best.value - overall >= 1.5) {
+      out.push({ id: `peak-${m}`, metric: m, title: `Your ${NAME[m]} tends to peak around day ${best.day}`,
+        detail: `On day ${best.day} of your cycles it averaged ${best.value.toFixed(1)}/10, against ${overall.toFixed(1)} overall.` });
+    }
+    // The week before a period vs the rest (mood and energy).
+    if (m === "mood" || m === "energy") {
+      const pre: number[] = []; const rest: number[] = [];
+      for (const l of logs) {
+        const v = l[m]; if (typeof v !== "number") continue;
+        const before = starts.some((s) => l.log_date < s && l.log_date >= addDays(s, -7));
+        (before ? pre : rest).push(v);
+      }
+      if (pre.length >= 4 && rest.length >= 6 && avg(rest) - avg(pre) >= 1.2) {
+        out.push({ id: `pre-${m}`, metric: m, title: `Your ${NAME[m]} is usually lower in the week before your period`,
+          detail: `${avg(pre).toFixed(1)}/10 in that week, against ${avg(rest).toFixed(1)} the rest of the time.` });
+      }
+    }
+  }
+  return out;
+}

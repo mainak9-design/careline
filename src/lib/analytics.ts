@@ -10,7 +10,10 @@ export type AnalyticsEvent =
   | "invite_accepted" | "sharing_turned_on" | "sharing_paused" | "sharing_stopped"
   | "log_saved" | "period_saved" | "timeline_viewed" | "estimate_viewed"
   | "summary_opened" | "summary_reviewed" | "data_deleted"
-  | "quest_step_done" | "milestone_earned" | "intro_completed" | "intro_skipped" | "app_installed";
+  | "quest_step_done" | "milestone_earned" | "intro_completed" | "intro_skipped" | "app_installed"
+  | "short_started" | "short_completed" | "short_closed" | "video_played" | "insight_seen" | "pattern_seen"
+  | "community_joined" | "community_created" | "post_created" | "reply_created" | "reaction_given" | "content_reported"
+  | "reminder_on" | "reminder_off" | "pdf_downloaded";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 let started = false;
@@ -51,7 +54,7 @@ export function identify(userId: string, role: string) {
   posthog.identify(userId, { role });
 }
 
-export function track(event: AnalyticsEvent, props: { role?: "patient" | "doctor"; count?: number } = {}) {
+export function track(event: AnalyticsEvent, props: { role?: "patient" | "doctor"; count?: number; short?: string; video?: string; slot?: string; kind?: string } = {}) {
   if (!started) return;
   posthog.capture(event, props);
 }
