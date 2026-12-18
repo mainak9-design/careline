@@ -9,6 +9,8 @@ import { FlagCard } from "@/components/FlagCard";
 import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
+import { VoiceLog } from "@/components/VoiceLog";
+import type { Heard } from "@/lib/voice";
 import { respondTo, type Response } from "@/lib/empathy";
 import { demoHere } from "@/lib/demo-state";
 import { track } from "@/lib/analytics";
@@ -85,6 +87,17 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
     const l = pick(d);
     setDate(d); setValues(fromLog(l)); setSigns(l?.signs ?? []); setNote(l?.note ?? ""); setError(null);
     setPads(l?.pads ?? null); setClots(l?.clots ?? null); setRelief(l?.relief ?? null); setExtras(l?.extras ?? []); setMoreOpen((l?.extras ?? []).length > 0);
+  }
+
+  /** Voice or typed sentence: fill what was understood; she checks before saving. */
+  function fillFrom(h: Heard) {
+    setError(null);
+    setValues((v) => ({ ...v, ...h.values }));
+    if (h.pads !== undefined) setPads(h.pads);
+    if (h.clots !== undefined) setClots(h.clots);
+    if (h.relief) setRelief(h.relief);
+    if (h.extras.length) { setExtras((x) => [...new Set([...x, ...h.extras])]); setMoreOpen(true); }
+    if (h.signs.length) setSigns((x) => [...new Set([...x, ...h.signs])]);
   }
 
   const bleeding = typeof values.flow === "number" && values.flow > 0;
@@ -189,6 +202,8 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
               </div>
               <button type="button" onClick={onClose} className="btn btn-quiet !min-h-11 !px-3" aria-label="Close"><Icon icon={Cancel01Icon} size={20} /></button>
             </div>
+
+            <VoiceLog labels={{ pain: METRIC_META.pain.label, flow: METRIC_META.flow.label, mood: METRIC_META.mood.label, energy: METRIC_META.energy.label }} onHeard={fillFrom} />
 
             <label htmlFor="log-date" className="field-label">Day</label>
             <select id="log-date" className="field mb-2" value={date} onChange={(e) => changeDate(e.target.value)} aria-invalid={error?.field === "log_date"}>

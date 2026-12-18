@@ -15,7 +15,7 @@ export type AnalyticsEvent =
   | "community_joined" | "community_created" | "post_created" | "reply_created" | "reaction_given" | "content_reported"
   | "reminder_on" | "reminder_off" | "reminder_calendar" | "qotw_answer" | "pdf_downloaded"
   | "shop_viewed" | "shop_link_opened" | "seller_enquiry_sent"
-  | "report_scanned" | "report_saved" | "report_deleted";
+  | "report_scanned" | "report_saved" | "report_deleted" | "voice_used";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 let started = false;

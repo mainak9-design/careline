@@ -25,6 +25,7 @@ Live: https://careline-pink.vercel.app · Demo (no sign-in): https://careline-pi
 | Downloads a one-page PDF summary | Adds period details (pad/cup changes, clots, pain relief) and extra signs (acne, hair, bloating…) |
 | Sees a "large clots" flag when it applies | Gets early rewards: first-pattern progress, "your first week", "your period, in numbers" |
 | Sees her lab values next to her pebbles, in the summary and the PDF | Adds a lab report (photo or PDF): read on her phone, she checks the values, keeps the original only if she ticks the box |
+| | Says or types how she feels ("pain seven, heavy flow, tired"); the log fills in for her to check before saving |
 
 Also for patients: anonymous **Community** (posts, replies, "me too", reports, Question of the week), **Learn** (explainers and trusted videos, NHS-sourced "why" notes), daily **reminders** (web push or a calendar file), and a **Shop** shelf (coming soon; vendors verified and products tested before listing) with a seller enquiry form that takes up to 4 private photos.
 
@@ -35,6 +36,7 @@ Also for patients: anonymous **Community** (posts, replies, "me too", reports, Q
 - **Supabase**: Postgres with Row Level Security + Google sign-in
 - **PostHog** product analytics (optional; events carry no health data)
 - **Vercel** hosting, **GitHub** source
+- **Web Speech API** (browser speech-to-text) for voice logging, parsed by fixed rules in `src/lib/voice.ts`
 - **Tesseract.js** (on-device OCR) and **pdf.js** (PDF text) to read lab reports in the browser; no AI service, no API key
 
 Design language: **Pebble** — warm canvas, one idea per screen, quiet type, tactile pebbles, a moon companion,
