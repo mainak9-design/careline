@@ -1,6 +1,6 @@
+import { JourneyWoman } from "@/components/PebbleWoman";
 import Link from "next/link";
 import { Wordmark } from "./Brand";
-import { PebbleWoman } from "./PebbleWoman";
 
 export type LegalSection = { id: string; title: string; body: React.ReactNode };
 
@@ -30,7 +30,7 @@ export function LegalPage({ title, intro, summary, sections, updated }: {
           <p className="inline-flex rounded-full bg-soon-soft text-soon px-3 py-1.5 text-[13px] font-medium">Draft for legal review · last updated {updated}</p>
           <div className="flex items-end justify-between gap-6 mt-4">
             <h1 className="text-[40px] sm:text-[52px] leading-[1.05]">{title}</h1>
-            <PebbleWoman pose="rest" hair="scarf" scarf="mood" tone={4} dress="plum" className="w-[64px] h-auto shrink-0 hidden sm:block" />
+            <JourneyWoman stage="midlife" className="w-[64px] h-auto shrink-0 hidden sm:block" />
           </div>
           <p className="text-[18px] text-whisper mt-4">{intro}</p>
           <section aria-labelledby="short-h" className="pb-card p-6 sm:p-8 mt-8">

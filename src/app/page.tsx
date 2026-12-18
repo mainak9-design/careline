@@ -1,11 +1,10 @@
 import Link from "next/link";
-import type { ComponentProps } from "react";
 import { Alert02Icon, ArrowRight01Icon, CheckmarkCircle02Icon, LockIcon, Stethoscope02Icon } from "@hugeicons/core-free-icons";
 import { Wordmark } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
 import { MetricPebble, METRIC_META } from "@/components/Pebble";
-import { PebbleCircle, PebbleWoman } from "@/components/PebbleWoman";
+import { JOURNEY, JourneyWoman, PebbleCircle, PebbleWoman, type Stage } from "@/components/PebbleWoman";
 import { CountUp, Enter, Float, Reveal, Scribble } from "@/components/motion";
 import { getSession } from "@/lib/data";
 import { METRICS } from "@/lib/types";
@@ -29,12 +28,12 @@ const WOMEN: { w: string; hide?: boolean; props: React.ComponentProps<typeof Peb
 ];
 const STAGES = ["Irregular cycles", "Heavy or painful periods", "PCOS & PCOD", "Endometriosis", "After pregnancy", "Perimenopause"];
 
-/** Clockwise round the diary: teen, young woman, midlife, later life; four skin tones. */
-const JOURNEY: { label: string; pos: string; size: string; woman: ComponentProps<typeof PebbleWoman> }[] = [
-  { label: "First periods", pos: "left-0 top-0 sm:-left-1 sm:-top-7", size: "w-[40px] sm:w-[50px] h-auto", woman: { pose: "wave", hair: "ponytail", hairColour: "black", scarf: "energy", tone: 4, dress: "mood" } },
-  { label: "Twenties & thirties", pos: "right-0 top-0 sm:-right-1 sm:-top-7", size: "w-[46px] sm:w-[58px] h-auto", woman: { pose: "hold", hair: "long", hairColour: "auburn", tone: 1, dress: "flow", hold: "pain" } },
-  { label: "Perimenopause", pos: "right-0 bottom-0 sm:-right-1 sm:-bottom-7", size: "w-[46px] sm:w-[58px] h-auto", woman: { pose: "rest", hair: "scarf", scarf: "pain", tone: 7, dress: "plum" } },
-  { label: "After menopause", pos: "left-0 bottom-0 sm:-left-1 sm:-bottom-7", size: "w-[44px] sm:w-[56px] h-auto", woman: { pose: "rest", hair: "short", hairColour: "grey", glasses: true, tone: 2, dress: "energy" } },
+/** Clockwise round the diary: teen, young woman, midlife, later life (shared JOURNEY women). */
+const RING: { stage: Stage; pos: string; size: string }[] = [
+  { stage: "teen", pos: "left-0 top-0 sm:-left-1 sm:-top-7", size: "w-[40px] sm:w-[50px] h-auto" },
+  { stage: "young", pos: "right-0 top-0 sm:-right-1 sm:-top-7", size: "w-[46px] sm:w-[58px] h-auto" },
+  { stage: "midlife", pos: "right-0 bottom-0 sm:-right-1 sm:-bottom-7", size: "w-[46px] sm:w-[58px] h-auto" },
+  { stage: "later", pos: "left-0 bottom-0 sm:-left-1 sm:-bottom-7", size: "w-[44px] sm:w-[56px] h-auto" },
 ];
 
 export default async function Landing(props: PageProps<"/">) {
@@ -67,9 +66,9 @@ export default async function Landing(props: PageProps<"/">) {
               <span className="flex items-center gap-1.5">{METRICS.map((m) => <MetricPebble key={m} metric={m} size={34} />)}</span>
               {/* phones: the card (and its gathering) sits below the fold, so a small trio greets here */}
               <span className="flex items-end lg:hidden -mb-1" aria-hidden="true">
-                <PebbleWoman pose="wave" hair="curly" tone={7} dress="mood" className="w-[40px] h-auto" />
-                <PebbleWoman pose="hold" hair="scarf" scarf="pain" tone={2} dress="plum" hold="energy" className="w-[46px] h-auto -ml-2" />
-                <PebbleWoman pose="rest" hair="bun" hairColour="grey" glasses tone={5} dress="energy" className="w-[38px] h-auto -ml-2" />
+                <JourneyWoman stage="teen" className="w-[38px] h-auto" />
+                <JourneyWoman stage="young" className="w-[44px] h-auto -ml-2" />
+                <JourneyWoman stage="later" className="w-[40px] h-auto -ml-2" />
               </span>
             </Enter>
             <Enter delay={0.08}>
@@ -97,11 +96,11 @@ export default async function Landing(props: PageProps<"/">) {
             {/* A woman's journey: four ages around one dotted line, wrapped round the diary. */}
             <p className="sr-only">Careline is for every stage: teens, women in their twenties, midlife and later life.</p>
             <div className="absolute inset-[14px] sm:inset-[18px] rounded-[44px] sm:rounded-[56px] border-[3px] border-dotted border-accent/35" aria-hidden="true" />
-            {JOURNEY.map((j, i) => (
-              <div key={j.label} className={`absolute z-10 flex flex-col items-center ${j.pos}`} aria-hidden="true">
-                {i < 2 && <span className="hidden sm:block mb-1 rounded-full bg-surface border border-hairline px-2.5 py-0.5 text-[12px] font-medium text-whisper whitespace-nowrap shadow-sm">{j.label}</span>}
-                <Float delay={i * 0.5}><PebbleWoman {...j.woman} className={j.size} /></Float>
-                {i >= 2 && <span className="hidden sm:block mt-1 rounded-full bg-surface border border-hairline px-2.5 py-0.5 text-[12px] font-medium text-whisper whitespace-nowrap shadow-sm">{j.label}</span>}
+            {RING.map((j, i) => (
+              <div key={j.stage} className={`absolute z-10 flex flex-col items-center ${j.pos}`} aria-hidden="true">
+                {i < 2 && <span className="hidden sm:block mb-1 rounded-full bg-surface border border-hairline px-2.5 py-0.5 text-[12px] font-medium text-whisper whitespace-nowrap shadow-sm">{JOURNEY[j.stage].label}</span>}
+                <Float delay={i * 0.5}><JourneyWoman stage={j.stage} className={j.size} /></Float>
+                {i >= 2 && <span className="hidden sm:block mt-1 rounded-full bg-surface border border-hairline px-2.5 py-0.5 text-[12px] font-medium text-whisper whitespace-nowrap shadow-sm">{JOURNEY[j.stage].label}</span>}
               </div>
             ))}
             <Float className="absolute left-1/2 -translate-x-1/2 -top-1 sm:-top-2 z-10"><Moon size={52} /></Float>
@@ -292,9 +291,9 @@ export default async function Landing(props: PageProps<"/">) {
         <section className="mx-auto max-w-6xl px-5 sm:px-8 py-24 sm:py-36 text-center">
           <Reveal className="grid place-items-center gap-6">
             <div className="flex items-end gap-3 sm:gap-5" aria-hidden="true">
-              <Float delay={0.6}><PebbleWoman pose="wave" hair="long" hairColour="brown" tone={1} dress="flow" className="w-[60px] sm:w-[76px] h-auto" /></Float>
+              <Float delay={0.6}><JourneyWoman stage="teen" className="w-[56px] sm:w-[70px] h-auto" /></Float>
               <Float><Moon size={96} /></Float>
-              <Float delay={1.3}><PebbleWoman pose="hold" hair="curly" tone={6} dress="plum" hold="mood" className="w-[60px] sm:w-[76px] h-auto" /></Float>
+              <Float delay={1.3}><JourneyWoman stage="midlife" className="w-[60px] sm:w-[76px] h-auto" /></Float>
             </div>
             <h2 className="text-[40px] sm:text-[56px] max-w-3xl">Start with today. It takes ten seconds.</h2>
             <Link href={home ?? "/login?next=/patient"} className="btn btn-primary !min-h-14 !px-8 text-[17px]">{home ? "Open Careline" : "Start tracking, free"}</Link>

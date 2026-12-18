@@ -1,6 +1,6 @@
 import { TrackOnView } from "@/components/Analytics";
 import { Enter, Float } from "@/components/motion";
-import { PebbleWoman } from "@/components/PebbleWoman";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { ProductArt } from "@/components/ProductArt";
 import { ShopShelf } from "@/components/ShopShelf";
 import { ShopHeader } from "./ShopHeader";
@@ -32,7 +32,7 @@ export default function Shop() {
             <Float className="absolute left-[6%] top-[10%]"><ProductArt kind="bag" size={124} /></Float>
             <Float delay={0.8} className="absolute right-[6%] top-[4%]"><ProductArt kind="cup" size={104} /></Float>
             <Float delay={1.5} className="absolute right-[18%] bottom-[4%]"><ProductArt kind="tens" size={112} /></Float>
-            <Float delay={0.4} className="absolute left-[16%] bottom-[2%]"><PebbleWoman pose="hold" hair="curly" tone={6} dress="plum" hold="pain" className="w-[92px] h-auto" /></Float>
+            <Float delay={0.4} className="absolute left-[16%] bottom-[2%]"><JourneyWoman stage="young" className="w-[92px] h-auto" /></Float>
             </div>
           </Enter>
         </section>

@@ -1,4 +1,5 @@
 "use client";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -12,7 +13,6 @@ import type { Pattern } from "@/lib/patterns";
 import { METRICS, type Metric } from "@/lib/types";
 import { Icon } from "./Icon";
 import { MetricPebble, METRIC_META } from "./Pebble";
-import { PebbleWoman } from "./PebbleWoman";
 
 const noop = () => () => {};
 
@@ -118,7 +118,7 @@ export function PebbleGuide({ initial = "pain" }: { initial?: Metric }) {
           <h2 id="guide-h" className="text-[22px]">Know your pebbles</h2>
           <p className="text-whisper text-[15px]">what each one tracks, why it changes, and when to see a doctor</p>
         </div>
-        <PebbleWoman size={54} pose="hold" hair="scarf" scarf="energy" tone={2} dress="plum" hold={m} className="shrink-0 -mt-1" />
+        <JourneyWoman stage="young" size={54} hold={m} className="shrink-0 -mt-1" />
       </div>
       <div className="grid grid-cols-4 gap-2 mt-5" role="group" aria-label="Choose a pebble">
         {METRICS.map((k) => (

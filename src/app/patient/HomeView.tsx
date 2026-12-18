@@ -3,6 +3,7 @@ import { ArrowRight01Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-ic
 import { FlagCard } from "@/components/FlagCard";
 import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { CycleRing, Enter, Float, Reveal } from "@/components/motion";
 import { Milestones, PebbleJar, ReadyMeter } from "@/components/Progress";
 import { estimateNext, warningFlags, windows } from "@/lib/cycle";
@@ -61,7 +62,7 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
         <p className="text-whisper">{new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}</p>
         <h1 className="text-[34px] sm:text-[44px] mt-1">{todayLog ? (greeting?.mood === "soft" ? `Go gently today, ${first}.` : `Logged for today, ${first}.`) : `How are you today, ${first}?`}</h1>
         </div>
-        <Float className="shrink-0"><Moon size={84} mood={greeting?.mood ?? "calm"} className="size-16 sm:size-[84px]" /></Float>
+        <div className="shrink-0 flex items-end" aria-hidden="true"><Float delay={0.6}><JourneyWoman stage="young" className="w-[38px] sm:w-[50px] h-auto -mr-1" /></Float><Float><Moon size={84} mood={greeting?.mood ?? "calm"} className="size-16 sm:size-[84px]" /></Float></div>
       </Enter>
 
       {joined && plan && (

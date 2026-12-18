@@ -123,9 +123,24 @@ export function PebbleWoman({
 export function PebbleCircle({ size = 52, className = "" }: { size?: number; className?: string }) {
   return (
     <span className={`inline-flex items-end ${className}`} aria-hidden="true">
-      <PebbleWoman size={size * 0.9} pose="rest" hair="curly" tone={7} dress="mood" />
-      <span className="-mx-[10%] relative z-10"><PebbleWoman size={size} pose="wave" hair="bun" tone={3} dress="plum" /></span>
-      <PebbleWoman size={size * 0.9} pose="rest" hair="short" tone={1} hairColour="auburn" dress="energy" />
+      <JourneyWoman stage="midlife" size={size * 0.9} />
+      <span className="-mx-[10%] relative z-10"><JourneyWoman stage="teen" size={size} /></span>
+      <JourneyWoman stage="later" size={size * 0.9} />
     </span>
   );
+}
+
+/** The four journey women, one per life stage. The same four appear across Careline so it feels like one app. */
+export type Stage = "teen" | "young" | "midlife" | "later";
+export const JOURNEY: Record<Stage, { label: string; woman: Omit<Parameters<typeof PebbleWoman>[0], "className" | "size"> }> = {
+  teen: { label: "First periods", woman: { pose: "wave", hair: "ponytail", hairColour: "black", scarf: "energy", tone: 4, dress: "mood" } },
+  young: { label: "Twenties & thirties", woman: { pose: "hold", hair: "long", hairColour: "auburn", tone: 1, dress: "flow", hold: "pain" } },
+  midlife: { label: "Perimenopause", woman: { pose: "rest", hair: "scarf", scarf: "pain", tone: 7, dress: "plum" } },
+  later: { label: "After menopause", woman: { pose: "rest", hair: "short", hairColour: "grey", glasses: true, tone: 2, dress: "energy" } },
+};
+export const STAGES: Stage[] = ["teen", "young", "midlife", "later"];
+
+export function JourneyWoman({ stage, size, hold, className = "" }: { stage: Stage; size?: number; hold?: Parameters<typeof PebbleWoman>[0]["hold"]; className?: string }) {
+  const w = JOURNEY[stage].woman;
+  return <PebbleWoman {...w} {...(size ? { size } : {})} {...(hold ? { hold, pose: "hold" as const } : {})} className={className} />;
 }

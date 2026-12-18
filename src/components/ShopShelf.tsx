@@ -1,10 +1,10 @@
+import { JourneyWoman } from "@/components/PebbleWoman";
 import Link from "next/link";
 import { ArrowRight01Icon, ArrowUpRight01Icon, CheckmarkBadge01Icon, Stethoscope02Icon, TestTube01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
 import { OutLink } from "@/app/shop/ShopBits";
 import { Icon } from "./Icon";
 import { Reveal } from "./motion";
 import { METRIC_META } from "./Pebble";
-import { PebbleWoman } from "./PebbleWoman";
 import { ProductArt } from "./ProductArt";
 import { SHOP } from "@/lib/shop";
 
@@ -81,8 +81,8 @@ export function ShopShelf() {
                 <div className="flex items-end justify-between gap-4">
                   <Link href="/shop/sell" className="btn bg-white text-ink hover:bg-white/90">Sell with Careline<Icon icon={ArrowRight01Icon} size={18} /></Link>
                   <span className="flex items-end" aria-hidden="true">
-                    <PebbleWoman pose="wave" hair="scarf" scarf="energy" tone={3} dress="mood" className="w-[64px] sm:w-[84px] lg:w-[104px] h-auto" />
-                    <PebbleWoman pose="hold" hair="long" hairColour="brown" tone={1} dress="flow" hold="energy" className="w-[70px] sm:w-[92px] lg:w-[114px] h-auto -ml-2" />
+                    <JourneyWoman stage="teen" className="w-[60px] sm:w-[80px] lg:w-[98px] h-auto" />
+                    <JourneyWoman stage="later" className="w-[66px] sm:w-[88px] lg:w-[108px] h-auto -ml-2" />
                   </span>
                 </div>
               </Reveal>

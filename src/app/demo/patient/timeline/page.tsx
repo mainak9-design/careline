@@ -1,6 +1,6 @@
 import { CycleCompare, DayList, FlagList } from "@/components/Summary";
 import { Enter, Float } from "@/components/motion";
-import { PebbleWoman } from "@/components/PebbleWoman";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { DownloadSummary, PatternCards, PebbleGuide } from "@/components/Engage";
 import { findPatterns } from "@/lib/patterns";
 import { PeriodRow } from "@/app/patient/timeline/PeriodRow";
@@ -20,7 +20,7 @@ export default function DemoTimeline() {
             <h1 className="text-[34px] sm:text-[44px]">Your timeline</h1>
             <p className="text-whisper mt-1">{logs.length} days logged since {shortDate(logs[0].log_date)}</p>
           </div>
-          <Float className="shrink-0"><PebbleWoman size={68} pose="hold" hair="bun" tone={4} dress="plum" hold="energy" /></Float>
+          <Float className="shrink-0"><JourneyWoman stage="young" size={68} /></Float>
         </Enter>
         {logs.length > 0 && <div><DownloadSummary href="/demo/patient/summary" /></div>}
         <PatternCards patterns={findPatterns(logs, periods)} />

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/Brand";
 import { GoogleButton } from "@/components/GoogleButton";
 import { Moon } from "@/components/Moon";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { Enter, Float } from "@/components/motion";
 import { getSession } from "@/lib/data";
 import { safeNext } from "@/lib/safe-next";
@@ -21,7 +22,11 @@ export default async function LoginPage(props: PageProps<"/login">) {
     <main id="main" className="min-h-dvh grid place-items-center px-5 py-16">
       <Enter className="w-full max-w-sm text-center">
         <div className="flex justify-center mb-6"><Wordmark /></div>
-        <Float className="flex justify-center mb-6"><Moon size={84} /></Float>
+        <div className="flex justify-center items-end gap-1 mb-6" aria-hidden="true">
+          <Float delay={0.4}><JourneyWoman stage="teen" className="w-[46px] h-auto" /></Float>
+          <Float><Moon size={84} /></Float>
+          <Float delay={1.1}><JourneyWoman stage="later" className="w-[50px] h-auto" /></Float>
+        </div>
         <h1 className="text-[32px] mb-3">{joining ? "Sign in to join your doctor" : "Welcome to Careline"}</h1>
         <p className="text-whisper mb-8">
           {joining ? "Use your Google account. Nothing is shared until you choose to share it." : "Patients and doctors both sign in with Google. It takes a few seconds."}

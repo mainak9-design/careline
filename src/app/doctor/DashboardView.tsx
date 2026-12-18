@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Add01Icon, Alert02Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { Moon } from "@/components/Moon";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { Enter, Float, Reveal } from "@/components/motion";
 import { warningFlags } from "@/lib/cycle";
 import { daysBetween, shortDate, today } from "@/lib/dates";
@@ -19,6 +20,7 @@ export function DashboardView({ plans, shares, logs, periods, reviews, base = ""
     <div className="space-y-6">
       <Enter className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
+          <div className="flex items-end gap-1 mb-2" aria-hidden="true"><JourneyWoman stage="midlife" className="w-[34px] h-auto" /><JourneyWoman stage="young" className="w-[34px] h-auto -ml-1" /><JourneyWoman stage="later" className="w-[34px] h-auto -ml-1" /></div>
           <h1 className="text-[34px] sm:text-[44px]">Your follow-ups</h1>
           <p className="text-whisper mt-1">{plans.length ? `${plans.length} open, soonest first` : "Create a plan, send the invite, read the summary before the visit."}</p>
         </div>
@@ -27,7 +29,7 @@ export function DashboardView({ plans, shares, logs, periods, reviews, base = ""
 
       {plans.length === 0 ? (
         <Reveal className="pb-card p-10 grid place-items-center text-center gap-4">
-          <Float><Moon size={88} /></Float>
+          <div className="flex items-end gap-1" aria-hidden="true"><Float delay={0.4}><JourneyWoman stage="teen" className="w-[46px] h-auto" /></Float><Float><Moon size={88} /></Float><Float delay={1.1}><JourneyWoman stage="later" className="w-[50px] h-auto" /></Float></div>
           <h2 className="text-[24px]">No follow-ups yet</h2>
           <p className="text-whisper max-w-md">Start a plan for a patient you&apos;ve asked to track symptoms. You&apos;ll get a code to send her on WhatsApp.</p>
           <Link href={`${base}/doctor/new`} className="btn btn-primary mt-2">Create your first plan</Link>

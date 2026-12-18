@@ -1,3 +1,4 @@
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { CheckmarkCircle02Icon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { shortDate } from "@/lib/dates";
 import type { FirstWeek, PeriodNumbers } from "@/lib/early";
@@ -5,7 +6,6 @@ import { METRICS } from "@/lib/types";
 import { Icon } from "./Icon";
 import { CountUp } from "./motion";
 import { MetricPebble, METRIC_META } from "./Pebble";
-import { PebbleWoman } from "./PebbleWoman";
 
 /** Before the first pattern: what's needed, shown as progress, never as pressure. */
 export function PatternProgress({ logs, periods, needLogs, needPeriods }: { logs: number; periods: number; needLogs: number; needPeriods: number }) {
@@ -20,7 +20,7 @@ export function PatternProgress({ logs, periods, needLogs, needPeriods }: { logs
           <h2 id="pp-h" className="text-[22px] inline-flex items-center gap-2"><Icon icon={SparklesIcon} size={20} />Your first pattern is on its way</h2>
           <p className="text-whisper text-[15px]">Careline looks for patterns once it can compare two cycles.</p>
         </div>
-        <PebbleWoman pose="hold" hair="long" tone={6} dress="mood" hold="flow" className="w-[50px] h-auto shrink-0 -mt-1" />
+        <JourneyWoman stage="young" hold="flow" className="w-[50px] h-auto shrink-0 -mt-1" />
       </div>
       <ul className="grid sm:grid-cols-2 gap-3 mt-4">
         {bars.map((b) => (

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/Brand";
-import { Enter } from "@/components/motion";
+import { Enter, Float } from "@/components/motion";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { getSession } from "@/lib/data";
 import { safeNext } from "@/lib/safe-next";
 import { OnboardingForm } from "./OnboardingForm";
@@ -25,6 +26,10 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
       <div className="mx-auto max-w-xl">
         <Wordmark />
         <Enter className="mt-10">
+          <div className="flex items-end gap-2 mb-5" aria-hidden="true">
+            <Float><JourneyWoman stage="young" className="w-[52px] h-auto" /></Float>
+            <Float delay={0.8}><JourneyWoman stage="midlife" className="w-[48px] h-auto" /></Float>
+          </div>
           <h1 className="text-[34px] sm:text-[40px] mb-3">{next.startsWith("/doctor") ? "Let\u2019s set up your account" : "Welcome. Let\u2019s keep this short."}</h1>
           <p className="text-whisper mb-10">{next.startsWith("/doctor") ? "One question, then you\u2019re in. You can\u2019t change this later." : "Your name and one check, then your first pebble. You can\u2019t change account type later."}</p>
           <OnboardingForm defaultName={meta.full_name ?? meta.name ?? ""} next={next} lockPatient={joining} />

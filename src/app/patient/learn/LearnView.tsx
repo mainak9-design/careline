@@ -6,7 +6,7 @@ import { ArrowRight01Icon, PlayIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { Float, Reveal } from "@/components/motion";
 import { PebbleGuide } from "@/components/Engage";
-import { PebbleWoman } from "@/components/PebbleWoman";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { ProductArt } from "@/components/ProductArt";
 import { MetricPebble } from "@/components/Pebble";
 import { ShortPlayer } from "@/components/ShortPlayer";
@@ -29,7 +29,7 @@ export function LearnView({ base = "" }: { base?: string }) {
           <h1 className="text-[34px] sm:text-[44px]">Learn</h1>
           <p className="text-whisper text-[17px] mt-1">Short, plain answers about periods, PCOS and your changing body.</p>
         </div>
-        <Float className="shrink-0"><PebbleWoman size={68} pose="wave" hair="curly" tone={6} dress="mood" /></Float>
+        <Float className="shrink-0"><JourneyWoman stage="teen" size={64} /></Float>
       </div>
 
       <section aria-labelledby="shorts-h">

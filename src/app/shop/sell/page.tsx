@@ -1,5 +1,5 @@
 import { Float } from "@/components/motion";
-import { PebbleWoman } from "@/components/PebbleWoman";
+import { JourneyWoman } from "@/components/PebbleWoman";
 import { ProductArt } from "@/components/ProductArt";
 import { ShopHeader } from "../ShopHeader";
 import { SellForm } from "./SellForm";
@@ -32,7 +32,7 @@ export default function Sell() {
             ))}
           </ol>
           <div className="hidden lg:flex items-end gap-2 mt-10" aria-hidden="true">
-            <Float><PebbleWoman pose="wave" hair="bun" tone={5} dress="energy" className="w-[80px] h-auto" /></Float>
+            <Float><JourneyWoman stage="midlife" className="w-[80px] h-auto" /></Float>
             <Float delay={0.9}><ProductArt kind="patch" size={92} /></Float>
           </div>
         </div>
