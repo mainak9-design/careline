@@ -70,7 +70,7 @@ export function SummaryDocument({ name, logs, periods, doctor, followUp, metrics
   const est = estimateNext(periods);
   const lengths = cycleLengths(periods);
   const flags = warningFlags(logs, periods);
-  const patterns = findPatterns(logs, periods);
+  const patterns = findPatterns(logs, periods, doctor ? "her" : "you");
   const strip = Array.from({ length: 28 }, (_, i) => addDays(t, i - 27));
   const recent = [...logs].filter((l) => l.log_date >= addDays(t, -59)).sort((a, b) => b.log_date.localeCompare(a.log_date));
   const first = logs.map((l) => l.log_date).sort()[0];

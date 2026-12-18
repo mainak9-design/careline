@@ -10,7 +10,9 @@ const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
  * Pattern reveals: plain observations from her own logs once two cycles exist.
  * Observations only, never interpretations or diagnoses.
  */
-export function findPatterns(logs: DailyLog[], periods: Period[]): Pattern[] {
+/** voice "you" for the patient's own screens, "her" for the doctor and the PDF. */
+export function findPatterns(logs: DailyLog[], periods: Period[], voice: "you" | "her" = "you"): Pattern[] {
+  const Poss = voice === "you" ? "Your" : "Her", poss = Poss.toLowerCase();
   const starts = [...periods].map((p) => p.start_date).sort();
   if (starts.length < 2) return [];
   const out: Pattern[] = [];
@@ -37,8 +39,8 @@ export function findPatterns(logs: DailyLog[], periods: Period[]): Pattern[] {
       if (!best || a > best.value) best = { day, value: a };
     }
     if (best && (m === "pain" || m === "flow") && best.value - overall >= 1.5) {
-      out.push({ id: `peak-${m}`, metric: m, title: `Your ${NAME[m]} tends to peak around day ${best.day}`,
-        detail: `On day ${best.day} of your cycles it averaged ${best.value.toFixed(1)}/10, against ${overall.toFixed(1)} overall.` });
+      out.push({ id: `peak-${m}`, metric: m, title: `${Poss} ${NAME[m]} tends to peak around day ${best.day}`,
+        detail: `On day ${best.day} of ${poss} cycles it averaged ${best.value.toFixed(1)}/10, against ${overall.toFixed(1)} overall.` });
     }
     // The week before a period vs the rest (mood and energy).
     if (m === "mood" || m === "energy") {
@@ -49,7 +51,7 @@ export function findPatterns(logs: DailyLog[], periods: Period[]): Pattern[] {
         (before ? pre : rest).push(v);
       }
       if (pre.length >= 4 && rest.length >= 6 && avg(rest) - avg(pre) >= 1.2) {
-        out.push({ id: `pre-${m}`, metric: m, title: `Your ${NAME[m]} is usually lower in the week before your period`,
+        out.push({ id: `pre-${m}`, metric: m, title: `${Poss} ${NAME[m]} is usually lower in the week before ${poss} period`,
           detail: `${avg(pre).toFixed(1)}/10 in that week, against ${avg(rest).toFixed(1)} the rest of the time.` });
       }
     }

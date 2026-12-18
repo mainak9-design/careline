@@ -45,7 +45,8 @@ export function InsightCard({ insight }: { insight: Insight }) {
 
 /* ---------------- pattern reveals ---------------- */
 
-export function PatternCards({ patterns, compact = false }: { patterns: Pattern[]; compact?: boolean }) {
+export function PatternCards({ patterns, compact = false, doctor = false }: { patterns: Pattern[]; compact?: boolean; doctor?: boolean }) {
+  const voiceNote = doctor ? "Spotted from her logs by fixed rules. Patient-reported, not a diagnosis." : "Spotted from your own logs. Worth mentioning to your doctor, not a diagnosis.";
   const reduce = useReducedMotion();
   useEffect(() => { if (patterns.length) track("pattern_seen", { count: patterns.length }); }, [patterns.length]);
   if (!patterns.length) return null;
@@ -61,7 +62,7 @@ export function PatternCards({ patterns, compact = false }: { patterns: Pattern[
           </motion.li>
         ))}
       </ul>
-      {!compact && <p className="text-[13px] text-whisper mt-3">Spotted from your own logs. Worth mentioning to your doctor, not a diagnosis.</p>}
+      {!compact && <p className="text-[13px] text-whisper mt-3">{voiceNote}</p>}
     </div>
   );
 }

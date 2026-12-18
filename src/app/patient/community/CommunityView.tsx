@@ -90,10 +90,10 @@ export function CommunityView({ communities, posts: initial, handle, slug = null
             <h2 id="circles-h" className="text-[22px]">Your communities</h2>
             <button onClick={() => setCreating(true)} className="btn btn-quiet !min-h-11 text-[15px]"><Icon icon={Add01Icon} size={18} />Start one</button>
           </div>
-          <ul className="flex gap-3 overflow-x-auto snap-x -mx-5 px-5 sm:mx-0 sm:px-0 pb-2 [scrollbar-width:none]">
+          <ul className="flex gap-3 overflow-x-auto snap-x -mx-5 px-5 pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:mx-0 sm:px-0 sm:overflow-visible">
             {[...joined, ...others].map((c, i) => (
-              <motion.li key={c.slug} className="snap-start shrink-0" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                <Link href={`${home}/${c.slug}`} className="pb-card block w-[190px] h-full p-4">
+              <motion.li key={c.slug} className="snap-start shrink-0 sm:shrink" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                <Link href={`${home}/${c.slug}`} className="pb-card block w-[190px] sm:w-auto h-full p-4">
                   <MetricPebble metric={c.emoji_metric} size={40} />
                   <p className="font-semibold mt-2 leading-snug">{c.name}</p>
                   <p className="text-[13px] text-whisper mt-0.5 line-clamp-2">{c.description}</p>

@@ -59,7 +59,7 @@ export function PlanView({ plan, status, reviews, logs, periods, origin, demo = 
       </div>
       <div className="flex gap-2 flex-wrap"><DownloadSummary href={`${base}/doctor/plans/${plan.id}/summary`} label="Download PDF summary" quiet /></div>
       <FlagList flags={flags} empty="None from her logs." />
-      <PatternCards patterns={findPatterns(logs, periods).filter((p) => plan.track_items.includes(p.metric))} />
+      <PatternCards patterns={findPatterns(logs, periods, "her").filter((p) => plan.track_items.includes(p.metric))} doctor />
       <CycleCompare logs={logs} periods={periods} metrics={plan.track_items} />
       <DayList logs={logs} periods={periods} metrics={plan.track_items} days={28} />
       <section aria-labelledby="review-h" className="pb-card p-6 sm:p-8">
