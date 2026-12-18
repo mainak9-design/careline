@@ -41,6 +41,7 @@ export default async function Landing(props: PageProps<"/">) {
           <a href="#how" className="px-4 min-h-11 inline-flex items-center text-whisper hover:text-ink transition-colors">How it works</a>
           <a href="#doctors" className="px-4 min-h-11 inline-flex items-center text-whisper hover:text-ink transition-colors">For doctors</a>
           <a href="#privacy" className="px-4 min-h-11 inline-flex items-center text-whisper hover:text-ink transition-colors">Privacy</a>
+          <Link href="/shop" className="px-4 min-h-11 inline-flex items-center text-whisper hover:text-ink transition-colors">Shop</Link>
         </nav>
         <Link href={home ?? "/login"} className="btn btn-quiet !min-h-11 text-[15px]">{home ? "Open Careline" : "Sign in"}</Link>
       </header>
@@ -246,7 +247,7 @@ export default async function Landing(props: PageProps<"/">) {
       <footer className="border-t border-hairline">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-10 flex flex-col sm:flex-row gap-4 justify-between text-[14px] text-whisper">
           <p>Careline is a symptom diary, not medical advice. In an emergency, call 112.</p>
-          <p>A Week 5 case-study product · synthetic data only</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1"><Link href="/shop" className="pb-link">Shop</Link><Link href="/shop/sell" className="pb-link">Sell with Careline</Link><span>A Week 5 case-study product · synthetic data only</span></p>
         </div>
       </footer>
     </>

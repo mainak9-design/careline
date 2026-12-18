@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { PlayIcon } from "@hugeicons/core-free-icons";
+import Link from "next/link";
+import { ArrowRight01Icon, PlayIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/Icon";
 import { Float, Reveal } from "@/components/motion";
 import { PebbleGuide } from "@/components/Engage";
 import { PebbleWoman } from "@/components/PebbleWoman";
+import { ProductArt } from "@/components/ProductArt";
 import { MetricPebble } from "@/components/Pebble";
 import { ShortPlayer } from "@/components/ShortPlayer";
 import { track } from "@/lib/analytics";
@@ -50,6 +52,18 @@ export function LearnView() {
       </section>
 
       <PebbleGuide />
+
+      <Link href="/shop" className="group pb-card p-5 sm:p-6 flex items-center gap-4 sm:gap-6 transition-transform hover:-translate-y-0.5">
+        <span className="flex -space-x-5 shrink-0" aria-hidden="true">
+          <ProductArt kind="bag" size={64} /><ProductArt kind="cup" size={58} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[13px] font-semibold text-accent">New · Careline Shop</span>
+          <span className="block text-[20px] font-semibold leading-snug">Things that help on hard days</span>
+          <span className="block text-[15px] text-whisper">Heat, TENS, cups and period underwear. Every vendor verified, every product tested.</span>
+        </span>
+        <Icon icon={ArrowRight01Icon} size={22} className="ml-auto shrink-0 text-whisper group-hover:text-ink transition-colors" />
+      </Link>
 
       <section aria-labelledby="videos-h">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-3">
