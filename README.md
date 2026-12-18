@@ -5,7 +5,9 @@
 Careline is a web app for women whose gynaecologist has asked them to track symptoms until the next visit.
 She logs pain, flow, mood and energy in about ten seconds a day; her doctor gets a one-screen summary before the follow-up.
 
-Built for the Week 5 women's-health case study (C9). PRD: `Careline_PRD_v2.docx` in the parent folder.
+Built for the Week 5 women's-health case study (C9). PRD: `Careline_PRD_v3.docx` in the parent folder (section 0A lists everything added since v2).
+
+Live: https://careline-pink.vercel.app · Demo (no sign-in): https://careline-pink.vercel.app/demo
 
 > Careline is a symptom diary, not medical advice. It never diagnoses. Warning-sign wording must be reviewed by a
 > qualified clinician before any real use. **Use synthetic data only.**
@@ -20,6 +22,10 @@ Built for the Week 5 women's-health case study (C9). PRD: `Careline_PRD_v2.docx`
 | Sees follow-ups, soonest first, with warning-sign counts | Logs four "pebbles" (0–10), warning signs and a note |
 | Opens a one-screen summary: warning signs, this cycle vs last, day by day | Logs periods; sees cycle day, next-period estimate, timeline |
 | Marks it reviewed, with an optional note | Sees "Dr … reviewed your log"; pauses, stops, downloads or deletes her data |
+| Downloads a one-page PDF summary | Adds period details (pad/cup changes, clots, pain relief) and extra signs (acne, hair, bloating…) |
+| Sees a "large clots" flag when it applies | Gets early rewards: first-pattern progress, "your first week", "your period, in numbers" |
+
+Also for patients: anonymous **Community** (posts, replies, "me too", reports, Question of the week), **Learn** (explainers and trusted videos, NHS-sourced "why" notes), daily **reminders** (web push or a calendar file), and a **Shop** shelf (coming soon; vendors verified and products tested before listing) with a seller enquiry form that takes up to 4 private photos.
 
 ## Stack (all free tiers)
 
@@ -40,7 +46,13 @@ You need free accounts on Supabase, Google Cloud, Vercel and (optionally) PostHo
 ### 1. Supabase database
 
 1. Create a project at [supabase.com](https://supabase.com) (region: Mumbai).
-2. **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), **Run**.
+2. **SQL Editor → New query**, run each file once, in order:
+   1. [`supabase/schema.sql`](supabase/schema.sql): core tables, RLS, join/share/delete
+   2. [`supabase/002_community_reminders.sql`](supabase/002_community_reminders.sql): community and reminders
+   3. [`supabase/003_shop.sql`](supabase/003_shop.sql): seller enquiries
+   4. [`supabase/004_richer_logs_seller_photos.sql`](supabase/004_richer_logs_seller_photos.sql): period details, extra signs, private `seller-uploads` bucket
+
+   Each file is safe to run again.
 
 ### 2. Google sign-in
 
@@ -74,7 +86,9 @@ npm run dev                  # http://localhost:3000
 Create a PostHog project and add `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST`) in `.env.local` and Vercel.
 Without a key, analytics stays off. Events: `signed_in`, `role_selected`, `plan_created`, `invite_shared`,
 `invite_accepted`, `sharing_*`, `log_saved`, `period_saved`, `timeline_viewed`, `summary_opened`,
-`summary_reviewed`, `data_deleted` — anonymous id and role only; autocapture and session recording are off.
+`summary_reviewed`, `data_deleted`, plus community (`post_created`, `content_reported`, `qotw_answer`…), reminders
+(`reminder_on`, `reminder_calendar`), `pdf_downloaded` and shop (`shop_viewed`, `shop_link_opened`, `seller_enquiry_sent`).
+Anonymous id and role only; autocapture and session recording are off. Full list: `src/lib/analytics.ts`.
 
 ## Security model
 
@@ -92,7 +106,11 @@ src/app/actions.ts          all writes, validated on the server
 src/lib/cycle.ts            next-period estimate, cycle comparison, warning-sign rules
 src/app/patient/*           home, log sheet, timeline, sharing & data
 src/app/doctor/*            follow-ups, new plan + invite, patient summary + review
-src/components/*            Pebble design system: pebbles, moon, motion, cards
+src/lib/early.ts            early rewards (first week, period in numbers, pattern progress)
+src/lib/community-prompts.ts  Question of the week, count thresholds
+src/app/shop/*              shop shelf and seller enquiry form (photo upload)
+src/app/api/reminder        daily reminder as a calendar (.ics) file
+src/components/*            Pebble design system: pebbles, moon, motion, cards, LogoMark, journey women
 ```
 
 ## Test checklist (PRD section 13)
@@ -107,5 +125,12 @@ T9 data present on another device · T10 five-person usability run.
 2. **Env vars** (in `.env.local` and Vercel → Settings → Environment Variables):
    `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
    Generate VAPID keys with `npx web-push generate-vapid-keys`. Never commit them.
-3. **Reminders** run from `vercel.json` crons at 09:00 and 20:00 IST. On iPhone they need the app added to the Home Screen (iOS 16.4+).
+3. **Reminders** run from `vercel.json` crons at 09:00 and 20:00 IST. On iPhone they need the app added to the Home Screen (iOS 16.4+); the card shows those steps, and `/api/reminder?slot=evening|morning` gives a calendar reminder that works on any phone.
 4. **Phone view for live demos:** open `/phone` in a desktop browser (e.g. `/phone?src=/demo/patient`).
+5. **Demo states:** `/demo/patient` (returning, Ananya), `?state=new` (first day), `?state=week` (eight days in, early rewards).
+
+## Before real users
+
+Still needs people, not code: a gynaecologist reviews the health text (then set `CLINICAL_REVIEW` in `src/lib/review.ts`),
+a lawyer reviews `/privacy` and `/terms` and the `.example` emails are replaced, a community moderator is named,
+and shop vendors are verified before any item is listed.
