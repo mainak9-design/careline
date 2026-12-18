@@ -98,6 +98,10 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
     if (h.relief) setRelief(h.relief);
     if (h.extras.length) { setExtras((x) => [...new Set([...x, ...h.extras])]); setMoreOpen(true); }
     if (h.signs.length) setSigns((x) => [...new Set([...x, ...h.signs])]);
+    if (h.note.length) setNote((n) => {
+      const add = h.note.filter((w) => !n.toLowerCase().includes(w.toLowerCase())).map((w) => w[0].toUpperCase() + w.slice(1)).join(". ");
+      return add ? (n.trim() ? `${n.trim().replace(/[.]$/, "")}. ${add}` : add).slice(0, 500) : n;
+    });
   }
 
   const bleeding = typeof values.flow === "number" && values.flow > 0;
@@ -203,7 +207,7 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
               <button type="button" onClick={onClose} className="btn btn-quiet !min-h-11 !px-3" aria-label="Close"><Icon icon={Cancel01Icon} size={20} /></button>
             </div>
 
-            <VoiceLog labels={{ pain: METRIC_META.pain.label, flow: METRIC_META.flow.label, mood: METRIC_META.mood.label, energy: METRIC_META.energy.label }} onHeard={fillFrom} />
+            <VoiceLog onHeard={fillFrom} onAnswer={(m, n) => setValues((v) => ({ ...v, [m]: n }))} />
 
             <label htmlFor="log-date" className="field-label">Day</label>
             <select id="log-date" className="field mb-2" value={date} onChange={(e) => changeDate(e.target.value)} aria-invalid={error?.field === "log_date"}>

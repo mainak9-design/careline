@@ -1,131 +1,157 @@
 import type { Extra, Metric, Relief, Sign } from "./types";
 
 /**
- * Turns a spoken (or typed) sentence into a draft log. Fixed rules, no AI.
+ * Turns a spoken (or typed) sentence into a draft log. Fixed rules, no AI, nothing guessed:
+ * - a number she says sets that pebble ("pain seven" → 7);
+ * - a feeling with no number ("tired", "heavy flow", "feeling low") is asked as a follow-up;
+ * - each part of the sentence is matched to one or more reasons (pebbles, period details,
+ *   pain relief, extra signs, warning signs); a part that matches nothing goes to her note.
  * Nothing is saved from here: the log sheet fills in and she checks before saving.
- * e.g. "pain seven, heavy flow, two clots, mood low, tired, took a painkiller, it helped a bit"
  */
 export type Heard = {
+  /** Numbers she said, plus "no pain" / "no bleeding" as 0. */
   values: Partial<Record<Metric, number>>;
+  /** Mentioned without a number: ask her, in this order. */
+  ask: Metric[];
   pads?: number;
   clots?: boolean;
   relief?: Relief;
   extras: Extra[];
   signs: Sign[];
+  /** Her own words for parts that match no reason (or add detail, like where it hurts). */
+  note: string[];
 };
+
+const METRICS: Metric[] = ["pain", "flow", "mood", "energy"];
 
 const WORDS: Record<string, number> = {
   zero: 0, nil: 0, none: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12, fifteen: 15, twenty: 20,
 };
+const HOMOPHONES = new Set(["to", "too", "for"]);
+const asNum = (t: string, loose: boolean) =>
+  /^\d{1,2}$/.test(t) ? Number(t) : t in WORDS && (loose || !HOMOPHONES.has(t)) ? WORDS[t] : null;
 
-/** Digits and number words, as tokens. "for"/"to" only count right after a metric name. */
-function tokens(text: string) {
-  return text.toLowerCase().replace(/(\d+)\s*\/\s*10\b/g, "$1").replace(/out of (10|ten)/g, " ").replace(/[,.;!?]/g, " | ").replace(/[^a-z0-9\s'|]/g, " ").split(/\s+/).filter(Boolean);
-}
-const asNum = (t: string, loose: boolean) => (/^\d{1,2}$/.test(t) ? Number(t) : t in WORDS && (loose || !["to", "too", "for"].includes(t)) ? WORDS[t] : null);
+/** A number followed by one of these counts something else ("two clots"); it is not a score. */
+const COUNTED = new Set(["clot", "clots", "pad", "pads", "changes", "change", "tampon", "tampons", "cups", "times", "days", "day", "hours", "hour", "tablets", "tablet", "pills", "pill"]);
 
-/** A number followed by one of these is a count of something else ("two clots"), not a score. */
-const COUNTED = new Set(["clot", "clots", "pad", "pads", "changes", "tampon", "tampons", "times", "days", "hours", "hour", "tablets", "tablet"]);
-const STOP = new Set(["|", "and", "but", "with"]);
+const MED = "pain ?killers?|pain relief|tablets?|pills?|medicines?|meds|meftal|ibuprofen|paracetamol|crocin|combiflam|dolo|brufen";
+const MED_RE = new RegExp(`\\b(${MED})\\b`);
+const MED_ALL = new RegExp(`\\b(${MED})\\b`, "g");
 
-const NAMES: Record<Metric, string[]> = {
-  pain: ["pain", "cramps", "cramp", "cramping", "ache"],
-  flow: ["flow", "bleeding", "period"],
-  mood: ["mood"],
-  energy: ["energy"],
+/** Words that name each pebble. Mood words count only when nothing else in that part matched. */
+const NAME: Record<Metric, RegExp> = {
+  pain: /\b(pain|pains|painful|cramps?|cramping|aches?|aching|hurts?|hurting|sore)\b/,
+  flow: /\b(flow|bleeding|bleed|period|periods|spotting|heavy)\b/,
+  energy: /\b(energy|energetic|tired|tiredness|exhausted|exhaustion|drained|weak|weakness|fatigue|fatigued|sleepy|lethargic|worn out|wiped out)\b/,
+  mood: /\b(mood|moody)\b/,
 };
-
-/** Words that set a score when no number is said. Checked longest first. */
-const PHRASES: [Metric, RegExp, number][] = [
-  ["pain", /\bno (pain|cramps?)\b|\bpain free\b/, 0],
-  ["pain", /\b(unbearable|worst|terrible|severe|very bad) (pain|cramps?)\b|\b(pain|cramps?) (is |are |was |were )?(unbearable|terrible|severe|very bad)\b/, 8],
-  ["pain", /\b(bad|strong) (pain|cramps?)\b/, 7],
-  ["pain", /\b(mild|slight|little|a bit of) (pain|cramps?)\b|\b(pain|cramps?) (is |was )?mild\b/, 3],
-  ["flow", /\bno (bleeding|flow|period)\b/, 0],
-  ["flow", /\bspotting\b/, 1],
-  ["flow", /\bvery heavy\b/, 9],
-  ["flow", /\bheavy (flow|bleeding|period|day)\b|\b(flow|bleeding|period) (is |was )?heavy\b|\bheavy\b/, 7],
-  ["flow", /\b(medium|moderate|normal) (flow|bleeding|period)\b|\b(flow|bleeding) (is |was )?(medium|moderate|normal)\b/, 5],
-  ["flow", /\blight (flow|bleeding|period)\b|\b(flow|bleeding) (is |was )?light\b/, 3],
-  ["mood", /\b(very low|awful|terrible|depressed|hopeless)\b( mood)?/, 2],
-  ["mood", /\b(mood (is |was )?(low|down|bad)|low mood|feeling (low|down|sad)|sad|irritable|anxious|teary|crying)\b/, 3],
-  ["mood", /\bmood (is |was )?(okay|ok|fine|alright)\b/, 5],
-  ["mood", /\b(mood (is |was )?(good|happy)|good mood|happy)\b/, 8],
-  ["mood", /\bmood (is |was )?great\b|\bgreat mood\b/, 9],
-  ["energy", /\b(exhausted|drained|no energy|wiped out)\b/, 2],
-  ["energy", /\b(tired|fatigued|sleepy|low energy|weak)\b/, 3],
-  ["energy", /\benergy (is |was )?(okay|ok|fine)\b/, 5],
-  ["energy", /\b(energetic|full of energy|good energy|energy (is |was )?good)\b/, 8],
-];
+const MOOD_WORDS = /\b(sad|low|down|anxious|anxiety|irritable|irritated|stressed|upset|teary|tearful|crying|depressed|angry|cranky|emotional|happy|cheerful|calm|okay|ok|fine|good|great|bad|awful|terrible|lonely|overwhelmed|better|worse)\b/;
 
 const EXTRA_RULES: [Extra, RegExp][] = [
   ["acne", /\b(acne|pimples?|breakouts?)\b/],
-  ["hair_growth", /\b(extra|facial|more) hair\b|\bhair growth\b/],
-  ["hair_thinning", /\bhair (fall|loss|thinning)\b|\b(losing|thinning) hair\b/],
+  ["hair_growth", /\b(extra|facial|chin|more) hair\b|\bhair growth\b/],
+  ["hair_thinning", /\bhair (fall|falling|loss|thinning)\b|\b(losing|thinning) hair\b/],
   ["bloating", /\bbloat(ed|ing)?\b/],
-  ["headache", /\b(headache|migraine)\b/],
-  ["poor_sleep", /\b(poor sleep|slept badly|couldn'?t sleep|could not sleep|insomnia|bad sleep|didn'?t sleep)\b/],
+  ["headache", /\b(headache|head ache|migraine)\b/],
+  ["poor_sleep", /\b(poor sleep|slept badly|slept poorly|couldn'?t sleep|could not sleep|can'?t sleep|insomnia|bad sleep|didn'?t sleep|no sleep|sleepless)\b/],
 ];
 
-export function parseSpeech(input: string): Heard {
-  const text = " " + input.toLowerCase().replace(/[’]/g, "'") + " ";
-  const toks = tokens(input);
-  const out: Heard = { values: {}, extras: [], signs: [] };
+/** Where it hurts is detail the pain pebble can't hold: keep those words in her note too. */
+const PLACE = /\b(back|legs?|thighs?|stomach|belly|tummy|pelvis|pelvic|breasts?|chest|side|hips?|joints?)\b/;
 
-  // 1) "pain seven", "pain is 7", "mood about four", "seven pain"
-  for (const m of Object.keys(NAMES) as Metric[]) {
-    for (let i = 0; i < toks.length; i++) {
-      if (!NAMES[m].includes(toks[i]) || out.values[m] !== undefined) continue;
-      for (let j = i + 1; j <= i + 3 && j < toks.length; j++) {
-        if (STOP.has(toks[j])) break;
-        const n = asNum(toks[j], j === i + 1);
-        if (n !== null) { if (n <= 10 && !COUNTED.has(toks[j + 1] ?? "")) out.values[m] = n; break; }
-        if (Object.values(NAMES).flat().includes(toks[j])) break;
+const FILLER = new Set(("today i i'm im am have has had feel feeling felt feels it it's its is was a an the my me bit little um uh so very " +
+  "really quite also just now still kind of like some been this morning evening night yesterday yes ok hello hi that's all thanks thank you " +
+  "much more than usual lot lots pretty again since got getting").split(" "));
+
+const tokens = (text: string) => text.replace(/[^a-z0-9\s']/g, " ").split(/\s+/).filter(Boolean);
+const scoreText = (s: string) => s.toLowerCase().replace(/[’]/g, "'").replace(/(\d+)\s*\/\s*10\b/g, "$1").replace(/out of (10|ten)\b/g, " ");
+
+/** The first number 0–10 in an answer ("about six", "7", "maybe for"). */
+export function parseNumber(text: string): number | null {
+  for (const w of tokens(scoreText(text))) { const n = asNum(w, true); if (n !== null && n <= 10) return n; }
+  return null;
+}
+
+export function parseSpeech(input: string): Heard {
+  const out: Heard = { values: {}, ask: [], extras: [], signs: [], note: [] };
+  const full = " " + scoreText(input) + " ";
+
+  // Whole-sentence details (they can span two parts: "took meftal but it didn't help").
+  const pads = full.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty) (pads?|pad changes|changes|tampons?|cups?|times? changed)\b/);
+  if (pads) out.pads = /^\d/.test(pads[1]) ? Number(pads[1]) : WORDS[pads[1]];
+  if (/\bno (big |large )?clots?\b/.test(full)) out.clots = false;
+  else if (/\bclots?\b/.test(full)) out.clots = true;
+  if (new RegExp(`\\b(didn'?t|did not|no) (take |have )?(any )?(${MED})\\b`).test(full)) out.relief = "none";
+  else if (/\b(didn'?t|did not|does not|doesn'?t|not) (help|work)(ing|ed)?\b|\bno relief\b/.test(full) && MED_RE.test(full)) out.relief = "no";
+  else if (/\bhelped (a bit|a little|slightly|somewhat|partly)\b|\b(a bit|a little|slightly) better\b/.test(full) && MED_RE.test(full)) out.relief = "some";
+  else if (/\b(helped|worked|helps|relief)\b/.test(full) && MED_RE.test(full)) out.relief = "helped";
+  if (/\bsoak(ing|ed|s)?\b/.test(full)) out.signs.push("soaking");
+  if (/\bbleeding (between periods|after sex)\b|\bafter sex\b/.test(full)) out.signs.push("between");
+  if (/\b(fainted|fainting|faint|passed out|dizzy|dizziness|very unwell)\b/.test(full)) out.signs.push("unwell");
+
+  // Part by part.
+  const parts = full.split(/[,.;!?]|\band\b|\bbut\b|\balso\b|\bbecause\b|\bplus\b|\bthen\b|\bwith\b/);
+  for (const raw of parts) {
+    const part = " " + raw.trim() + " ";
+    const words = tokens(part);
+    if (!words.length) continue;
+    let matched = /\b(pads?|tampons?|cups?|changes|changed|clots?|soak\w*|dizz\w*|faint\w*|passed out|after sex|between periods|helped|help|helps|worked|relief)\b/.test(part) || MED_RE.test(part);
+
+    for (const [x, re] of EXTRA_RULES) if (re.test(part)) { matched = true; if (!out.extras.includes(x)) out.extras.push(x); }
+
+    // Pebbles named in this part (painkiller words removed first; "headache" is an extra sign, not the pain pebble).
+    const clean = part.replace(MED_ALL, " ").replace(/\bhead ?aches?\b|\bmigraine\b/g, " ");
+    const named = METRICS.filter((m) => NAME[m].test(clean));
+    if (!named.length && !matched && MOOD_WORDS.test(clean)) named.push("mood");
+    const t = tokens(clean);
+    const isName = (m: Metric, w: string) => NAME[m].test(` ${w} `) || (m === "mood" && MOOD_WORDS.test(` ${w} `));
+
+    for (const m of named) {
+      matched = true;
+      if (m === "pain" && /\bno (pain|cramps?)\b|\bpain ?free\b/.test(clean)) { out.values.pain = 0; continue; }
+      if (m === "flow" && /\bno (bleeding|flow|period)\b/.test(clean)) { out.values.flow = 0; continue; }
+      // A number right after the name ("pain seven", "mood is about 4"), or just before ("7 pain").
+      const at = t.findIndex((w) => isName(m, w));
+      let n: number | null = null;
+      for (let j = at + 1; at >= 0 && j <= at + 4 && j < t.length; j++) {
+        if (METRICS.some((o) => o !== m && isName(o, t[j]))) break;
+        const v = asNum(t[j], j === at + 1);
+        if (v !== null) { if (v <= 10 && !COUNTED.has(t[j + 1] ?? "")) n = v; break; }
       }
-      if (out.values[m] === undefined && i > 0 && !STOP.has(toks[i - 1])) {
-        const n = asNum(toks[i - 1], false);
-        if (n !== null && n <= 10) out.values[m] = n;
+      if (n === null && at > 0) { const v = asNum(t[at - 1], false); if (v !== null && v <= 10 && !COUNTED.has(t[at] ?? "")) n = v; }
+      if (n === null && named.length === 1) {
+        // Only one pebble in this part: a lone score anywhere in it is that pebble's.
+        const nums = t.map((w, i) => (COUNTED.has(t[i + 1] ?? "") ? null : asNum(w, false))).filter((v): v is number => v !== null && v <= 10);
+        if (nums.length === 1) n = nums[0];
       }
+      if (n !== null) out.values[m] = n;
+      else if (!out.ask.includes(m)) out.ask.push(m);
+    }
+
+    const said = raw.trim().replace(/\s+/g, " ");
+    if (matched) {
+      if (named.includes("pain") && PLACE.test(clean)) out.note.push(said);
+    } else if (words.some((w) => !FILLER.has(w) && !/^\d+$/.test(w)) && said.length > 2) {
+      out.note.push(said);
     }
   }
 
-  // 2) Words, when no number was said for that pebble.
-  for (const [m, re, v] of PHRASES) {
-    if (out.values[m] !== undefined) continue;
-    const hit = text.match(re);
-    if (hit && !/\bnot $/.test(text.slice(0, hit.index))) out.values[m] = v;
-  }
-  if (out.values.pain === undefined && /\b(cramps?|cramping)\b/.test(text) && !/\bno cramps?\b/.test(text)) out.values.pain = 5;
-
-  // 3) Period details
-  const pads = text.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty) (pads?|pad changes|changes|tampons?|times? changed)\b/);
-  if (pads) out.pads = /^\d/.test(pads[1]) ? Number(pads[1]) : WORDS[pads[1]];
-  if (/\bno (big |large )?clots?\b/.test(text)) out.clots = false;
-  else if (/\bclots?\b/.test(text)) out.clots = true;
-
-  if (/\b(didn'?t|did not|no) (take )?(any )?(pain ?killers?|pain relief|tablets?|medicine)\b/.test(text)) out.relief = "none";
-  else if (/\b(pain ?killers?|pain relief|tablets?|medicine|meftal|ibuprofen|paracetamol|crocin|combiflam|it)\b[^.]{0,30}\b(didn'?t|did not|does not|doesn'?t) (help|work)\b|\bno relief\b/.test(text)) out.relief = "no";
-  else if (/\bhelped (a bit|a little|slightly|somewhat|partly)\b|\b(a bit|a little) better\b/.test(text)) out.relief = "some";
-  else if (/\b(helped|worked|it helps|relief)\b/.test(text) && /\b(pain ?killers?|pain relief|tablets?|medicine|meftal|ibuprofen|paracetamol|crocin|combiflam)\b/.test(text)) out.relief = "helped";
-
-  for (const [x, re] of EXTRA_RULES) if (re.test(text)) out.extras.push(x);
-
-  // 4) Warning signs: pre-ticked so she sees them, never saved without her tap.
-  if (/\bsoak(ing|ed)?\b/.test(text)) out.signs.push("soaking");
-  if (/\bbleeding (between periods|after sex)\b|\bafter sex\b/.test(text)) out.signs.push("between");
-  if (/\b(fainted|fainting|passed out|dizzy|dizziness|very unwell)\b/.test(text)) out.signs.push("unwell");
-
+  // A number said anywhere wins over an "ask" from another part.
+  out.ask = out.ask.filter((m) => out.values[m] === undefined);
+  out.note = [...new Set(out.note)];
   return out;
 }
 
-/** "pain 7 · flow 7 · 2 changes · clots": what was understood, for her to check. */
+const RELIEF_TEXT: Record<Relief, string> = { none: "no pain relief", helped: "pain relief helped", some: "pain relief helped a little", no: "pain relief didn't help" };
+
+/** "Pain 7 · clots · bloating": what was filled in, for her to check. */
 export function heardSummary(h: Heard, labels: Record<Metric, string>) {
   const parts: string[] = [];
-  for (const m of Object.keys(h.values) as Metric[]) parts.push(`${labels[m]} ${h.values[m]}`);
+  for (const m of METRICS) if (h.values[m] !== undefined) parts.push(`${labels[m]} ${h.values[m]}`);
   if (h.pads !== undefined) parts.push(`${h.pads} changes`);
   if (h.clots !== undefined) parts.push(h.clots ? "clots" : "no clots");
-  if (h.relief) parts.push({ none: "no pain relief", helped: "pain relief helped", some: "pain relief helped a little", no: "pain relief didn't help" }[h.relief]);
+  if (h.relief) parts.push(RELIEF_TEXT[h.relief]);
   if (h.extras.length) parts.push(h.extras.map((x) => x.replace("_", " ")).join(", "));
   if (h.signs.length) parts.push("a warning sign to check");
   return parts.join(" · ");
