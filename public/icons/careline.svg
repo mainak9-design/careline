@@ -1,16 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#9a3d74"/><stop offset=".6" stop-color="#7a2e5c"/><stop offset="1" stop-color="#5a1f43"/></radialGradient>
-    <radialGradient id="peb" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#fffaf2"/><stop offset=".65" stop-color="#f3e2c9"/><stop offset="1" stop-color="#dcc09a"/></radialGradient>
-    <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#2a0d1f" flood-opacity=".45"/></filter>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g filter="url(#sh)">
-    <path d="M256 128c78 0 142 50 142 126 0 80-62 134-146 134-80 0-138-50-138-122 0-78 64-138 142-138z" fill="url(#peb)" transform="rotate(-8 256 256)"/>
-  </g>
-  <ellipse cx="214" cy="196" rx="44" ry="20" fill="#fff" opacity=".55" transform="rotate(-24 214 196)"/>
-  <path d="M220 270 q16 14 32 0 M276 270 q16 14 32 0" stroke="#7a5a3a" stroke-width="10" fill="none" stroke-linecap="round"/>
-  <path d="M244 306 q20 16 40 0" stroke="#7a5a3a" stroke-width="10" fill="none" stroke-linecap="round"/>
-  <ellipse cx="200" cy="300" rx="20" ry="11" fill="#f0a6a0" opacity=".6"/>
-  <ellipse cx="328" cy="300" rx="20" ry="11" fill="#f0a6a0" opacity=".6"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><radialGradient id="bg" cx="28%" cy="18%" r="100%"><stop offset="0" stop-color="#FFFCF8"/><stop offset=".7" stop-color="#F8EEE6"/><stop offset="1" stop-color="#F1E2D8"/></radialGradient>
+<radialGradient id="sh" cx="34%" cy="28%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient>
+<filter id="ds" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6.144" stdDeviation="8.192" flood-color="#3a1a2c" flood-opacity=".28"/></filter></defs>
+<rect width="512" height="512" rx="0" fill="url(#bg)"/>
+<g filter="url(#ds)" transform="translate(41.268965517241384 63.38206896551724) scale(6.179310344827586)"><path d="M48 14 C42 8 34 6 27 8 C14 11 6 22 6 34 C6 47 16 58 30 58 C37 58 43 56 48 51 C51 48 50 44 46 43 C42 42 40 45 36 46 C33 47 30 47 27 46 C21 44 18 39 18 33 C18 26 22 21 28 19 C32 18 36 19 39 21 C42 23 45 24 48 22 C51 20 51 17 48 14Z" fill="#7A2E5C"/><path d="M48 14 C42 8 34 6 27 8 C14 11 6 22 6 34 C6 47 16 58 30 58 C37 58 43 56 48 51 C51 48 50 44 46 43 C42 42 40 45 36 46 C33 47 30 47 27 46 C21 44 18 39 18 33 C18 26 22 21 28 19 C32 18 36 19 39 21 C42 23 45 24 48 22 C51 20 51 17 48 14Z" fill="url(#sh)"/><ellipse cx="17" cy="20" rx="6" ry="2.6" fill="#fff" opacity=".42" transform="rotate(-48 17 20)"/><g transform="rotate(0 33 33)"><path d="M29.7 33 C29.7 29.436 36.036 29.568 36.3 32.802 C36.432 36.366 30.162 36.564 29.7 33Z" fill="#B65A3C"/><path d="M29.7 33 C29.7 29.436 36.036 29.568 36.3 32.802 C36.432 36.366 30.162 36.564 29.7 33Z" fill="url(#sh)"/><ellipse cx="31.944" cy="31.614" rx="1.386" ry="0.627" fill="#fff" opacity=".42"/></g><g transform="rotate(15 41.5 31)"><path d="M37.8 31 C37.8 27.003999999999998 44.904 27.152 45.2 30.778 C45.348 34.774 38.318 34.996 37.8 31Z" fill="#9B2D3F"/><path d="M37.8 31 C37.8 27.003999999999998 44.904 27.152 45.2 30.778 C45.348 34.774 38.318 34.996 37.8 31Z" fill="url(#sh)"/><ellipse cx="40.316" cy="29.446" rx="1.554" ry="0.7030000000000001" fill="#fff" opacity=".42"/></g><g transform="rotate(30 50.5 28.5)"><path d="M46.4 28.5 C46.4 24.072 54.272 24.236 54.6 28.254 C54.763999999999996 32.682 46.974000000000004 32.928 46.4 28.5Z" fill="#2F4E8C"/><path d="M46.4 28.5 C46.4 24.072 54.272 24.236 54.6 28.254 C54.763999999999996 32.682 46.974000000000004 32.928 46.4 28.5Z" fill="url(#sh)"/><ellipse cx="49.188" cy="26.778" rx="1.7219999999999998" ry="0.7789999999999999" fill="#fff" opacity=".42"/></g><g transform="rotate(45 59 25)"><path d="M54.5 25 C54.5 20.14 63.14 20.32 63.5 24.73 C63.68 29.59 55.13 29.86 54.5 25Z" fill="#3F5E55"/><path d="M54.5 25 C54.5 20.14 63.14 20.32 63.5 24.73 C63.68 29.59 55.13 29.86 54.5 25Z" fill="url(#sh)"/><ellipse cx="57.56" cy="23.11" rx="1.89" ry="0.855" fill="#fff" opacity=".42"/></g></g></svg>

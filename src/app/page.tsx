@@ -64,10 +64,14 @@ export default async function Landing(props: PageProps<"/">) {
               </span>
             </Enter>
             <Enter delay={0.08}>
-              <h1 className="text-[44px] sm:text-[60px] lg:text-[68px] leading-[1.04]">
-                A symptom diary your gynaecologist{" "}
-                <span className="relative inline-block whitespace-nowrap">actually reads.<Scribble className="absolute left-0 -bottom-2 w-full h-auto" /></span>
-              </h1>
+              {/* Three set lines, sized to the column (cqi), so the break never changes and no word is left alone. */}
+              <div className="[container-type:inline-size]">
+                <h1 className="hero-h1 font-semibold leading-[1.06] tracking-[-0.03em]">
+                  <span className="block whitespace-nowrap">A symptom diary</span>
+                  <span className="block whitespace-nowrap">your gynaecologist</span>
+                  <span className="relative inline-block whitespace-nowrap text-accent">actually reads.<Scribble className="absolute left-0 -bottom-2 w-full h-auto" /></span>
+                </h1>
+              </div>
             </Enter>
             <Enter delay={0.16}>
               <p className="text-[19px] text-whisper mt-7 max-w-xl">
