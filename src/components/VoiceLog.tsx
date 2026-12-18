@@ -57,6 +57,17 @@ function useSpeech() {
   return { supported: !!Ctor, listening, live, error, start, stop: () => rec.current?.stop() };
 }
 
+/** Round mic in the accent colour: the icon is the label (named for screen readers). Pulses while listening. */
+function MicButton({ listening, label, onClick }: { listening: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={label} title={label} aria-pressed={listening} onClick={onClick}
+      className="relative grid place-items-center size-14 shrink-0 rounded-full bg-accent text-white shadow-[0_6px_16px_-4px_rgba(122,46,92,.55)] transition-transform hover:-translate-y-0.5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent">
+      {listening && <span aria-hidden className="absolute inset-0 rounded-full bg-accent/40 motion-safe:animate-ping" />}
+      <span className="relative"><Icon icon={listening ? StopIcon : Mic01Icon} size={26} /></span>
+    </button>
+  );
+}
+
 const QUESTION: Record<Metric, string> = {
   pain: "How strong is the pain?",
   flow: "How heavy is the flow?",
@@ -113,15 +124,11 @@ export function VoiceLog({ onHeard, onAnswer }: { onHeard: (h: Heard) => void; o
       {!asking && (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            {busy ? (
-              <button type="button" className="btn btn-primary" onClick={speech.stop}>
-                <span className="relative flex size-3"><span className="absolute inline-flex h-full w-full rounded-full bg-white/70 motion-safe:animate-ping" /><span className="relative inline-flex size-3 rounded-full bg-white" /></span>
-                <Icon icon={StopIcon} size={18} />Done talking
-              </button>
+            {speech.supported ? (
+              <MicButton listening={busy} label={busy ? "Done talking" : heard ? "Say it again" : "Say how you feel"}
+                onClick={busy ? speech.stop : () => speech.start((t) => apply(t, "speech"))} />
             ) : (
-              <button type="button" className="btn btn-quiet" onClick={() => (speech.supported ? speech.start((t) => apply(t, "speech")) : setTyping(true))}>
-                <span className="text-accent"><Icon icon={Mic01Icon} size={18} /></span>{speech.supported ? (heard ? "Say it again" : "Say it instead") : "Type it in one line"}
-              </button>
+              <button type="button" className="btn btn-quiet" onClick={() => setTyping(true)}>Type it in one line</button>
             )}
             {speech.supported && !busy && !typing && (
               <button type="button" className="pb-link text-[15px] min-h-11" onClick={() => setTyping(true)}>or type it</button>
@@ -177,11 +184,9 @@ export function VoiceLog({ onHeard, onAnswer }: { onHeard: (h: Heard) => void; o
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3 mt-3">
-            {speech.supported && (busy ? (
-              <button type="button" className="btn btn-primary" onClick={speech.stop}><Icon icon={StopIcon} size={18} />Listening…</button>
-            ) : (
-              <button type="button" className="btn btn-quiet" onClick={() => sayNumber(asking)}><span className="text-accent"><Icon icon={Mic01Icon} size={18} /></span>Say a number</button>
-            ))}
+            {speech.supported && (
+              <MicButton listening={busy} label={busy ? "Done talking" : "Say a number"} onClick={busy ? speech.stop : () => sayNumber(asking)} />
+            )}
             <button type="button" className="pb-link text-[15px] min-h-11" onClick={() => { setAskMiss(null); setQueue((q) => q.slice(1)); }}>Skip</button>
           </div>
           {busy && speech.live && <p className="text-[14px] text-whisper mt-2">“{speech.live}”</p>}
