@@ -1,18 +1,26 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import type { DailyLog, Period, Plan, Profile, ShareStatus } from "@/lib/types";
 import type { LabResult } from "@/lib/labs";
 
-export async function getSession() {
+/** The signed-in user, read from the verified sign-in token (no network call when the
+ *  project uses asymmetric signing keys). The app only needs id and user_metadata. */
+export type SessionUser = { id: string; email?: string; user_metadata: Record<string, unknown> };
+
+/** Cached per request, so a layout and its page share one lookup. */
+export const getSession = cache(async () => {
   if (!supabaseConfigured) return { supabase: null, user: null, profile: null } as const;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return { supabase, user: null, profile: null } as const;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
-  return { supabase, user: data.user, profile: (profile as Profile | null) ?? null } as const;
-}
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return { supabase, user: null, profile: null } as const;
+  const user: SessionUser = { id: claims.sub, email: claims.email, user_metadata: (claims.user_metadata ?? {}) as Record<string, unknown> };
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  return { supabase, user, profile: (profile as Profile | null) ?? null } as const;
+});
 
 /** For pages that need a signed-in user with a given role. */
 export async function requireRole(role: "patient" | "doctor") {

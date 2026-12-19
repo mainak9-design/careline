@@ -6,7 +6,7 @@ import { Moon } from "@/components/Moon";
 import { JourneyWoman } from "@/components/PebbleWoman";
 import { Enter, Float } from "@/components/motion";
 import { getSession } from "@/lib/data";
-import { safeNext } from "@/lib/safe-next";
+import { homeFor, safeNext } from "@/lib/safe-next";
 
 export const metadata = { title: "Sign in · Careline" };
 
@@ -15,7 +15,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   const next = safeNext(typeof sp.next === "string" ? sp.next : null);
   const s = await getSession();
   if (!s.supabase) redirect("/setup");
-  if (s.user) redirect(`/onboarding?next=${encodeURIComponent(next)}`);
+  if (s.user) redirect(s.profile ? homeFor(s.profile.role, next) : `/onboarding?next=${encodeURIComponent(next)}`);
   const joining = next.startsWith("/join/");
 
   return (
