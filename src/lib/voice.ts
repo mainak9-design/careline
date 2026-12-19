@@ -1,11 +1,14 @@
 import type { Extra, Metric, Relief, Sign } from "./types";
+import { asciiDigits, HINGLISH, NATIVE_STEMS, NATIVE_WORDS, type Lang } from "./voice-lexicon";
 
 /**
- * Turns a spoken (or typed) sentence into a draft log. Fixed rules, no AI, nothing guessed:
- * - a number she says sets that pebble ("pain seven" → 7);
+ * Turns a spoken (or typed) sentence into a draft log, in English or an Indian language.
+ * Fixed rules, no AI, nothing guessed:
+ * - a number she says sets that pebble ("pain seven", "दर्द सात" → 7);
  * - a feeling with no number ("tired", "heavy flow", "feeling low") is asked as a follow-up;
- * - each part of the sentence is matched to one or more reasons (pebbles, period details,
- *   pain relief, extra signs, warning signs); a part that matches nothing goes to her note.
+ * - each word is matched to a reason (pebbles, period details, pain relief, extra signs,
+ *   warning signs); words that match nothing go to her note, in the words she used.
+ * Works word by word, so it needs no commas (speech rarely has them).
  * Nothing is saved from here: the log sheet fills in and she checks before saving.
  */
 export type Heard = {
@@ -24,123 +27,191 @@ export type Heard = {
 
 const METRICS: Metric[] = ["pain", "flow", "mood", "energy"];
 
-const WORDS: Record<string, number> = {
-  zero: 0, nil: 0, none: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+const NUM: Record<string, number> = {
+  zero: 0, nil: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12, fifteen: 15, twenty: 20,
 };
 const HOMOPHONES = new Set(["to", "too", "for"]);
 const asNum = (t: string, loose: boolean) =>
-  /^\d{1,2}$/.test(t) ? Number(t) : t in WORDS && (loose || !HOMOPHONES.has(t)) ? WORDS[t] : null;
+  /^\d{1,2}$/.test(t) ? Number(t) : t in NUM && (loose || !HOMOPHONES.has(t)) ? NUM[t] : null;
 
-/** A number followed by one of these counts something else ("two clots"); it is not a score. */
-const COUNTED = new Set(["clot", "clots", "pad", "pads", "changes", "change", "tampon", "tampons", "cups", "times", "days", "day", "hours", "hour", "tablets", "tablet", "pills", "pill"]);
-
-const MED = "pain ?killers?|pain relief|tablets?|pills?|medicines?|meds|meftal|ibuprofen|paracetamol|crocin|combiflam|dolo|brufen";
-const MED_RE = new RegExp(`\\b(${MED})\\b`);
-const MED_ALL = new RegExp(`\\b(${MED})\\b`, "g");
-
-/** Words that name each pebble. Mood words count only when nothing else in that part matched. */
-const NAME: Record<Metric, RegExp> = {
-  pain: /\b(pain|pains|painful|cramps?|cramping|aches?|aching|hurts?|hurting|sore)\b/,
-  flow: /\b(flow|bleeding|bleed|period|periods|spotting|heavy)\b/,
-  energy: /\b(energy|energetic|tired|tiredness|exhausted|exhaustion|drained|weak|weakness|fatigue|fatigued|sleepy|lethargic|worn out|wiped out)\b/,
-  mood: /\b(mood|moody)\b/,
+const set = (s: string) => new Set(s.split(" "));
+const NAME: Record<Metric, Set<string>> = {
+  pain: set("pain pains painful cramps cramp cramping ache aches aching hurts hurt hurting sore"),
+  flow: set("flow bleeding bleed period periods spotting heavy"),
+  energy: set("energy energetic tired tiredness exhausted exhaustion drained weak weakness fatigue fatigued sleepy lethargic worn wiped"),
+  mood: set("mood moody"),
 };
-const MOOD_WORDS = /\b(sad|low|down|anxious|anxiety|irritable|irritated|stressed|upset|teary|tearful|crying|depressed|angry|cranky|emotional|happy|cheerful|calm|okay|ok|fine|good|great|bad|awful|terrible|lonely|overwhelmed|better|worse)\b/;
+/** Names that take an adjective before or after ("bad cramps", "energy low"). */
+const NOUNS = set("pain pains cramps cramp flow bleeding period periods energy mood");
+const MOOD_WORDS = set("sad low down anxious anxiety irritable irritated stressed upset teary tearful crying depressed angry cranky emotional happy cheerful calm okay ok fine good great bad awful terrible lonely overwhelmed better worse nervous worried frustrated");
+const DESC = set("very really so quite bit little a slightly slight mild severe strong terrible unbearable worst extreme sharp dull light heavy low high good great okay ok fine bad much lot less more normal medium moderate too super horrible awful");
+const LINK = set("is was are were feels feel feeling about around at like maybe level of a an my the its it's quite probably say i'd would be");
+const CONNECT = set("| and but also because plus then with so");
+/** A number followed by one of these counts something else ("two clots"); it is not a score. */
+const COUNTED = set("clot clots pad pads changes change tampon tampons cups times days day hours hour tablets tablet pills pill");
+const FILLER = set("today i i'm im am have has had feel feeling felt feels it it's its is was a an the my me bit little um uh so very really quite also just now still kind of like some been this morning evening night yesterday yes no not ok hello hi that's all thanks thank you much more than usual lot lots pretty again since got getting took take taking | and but because plus then with");
+const TRIM = set("and but so um uh also just then with because i am is was it the a an my");
+
+const MED = "pain ?killers?|painkiller|pain relief|tablets?|pills?|medicines?|medicine|meds|meftal|ibuprofen|paracetamol|crocin|combiflam|dolo|brufen";
 
 const EXTRA_RULES: [Extra, RegExp][] = [
-  ["acne", /\b(acne|pimples?|breakouts?)\b/],
-  ["hair_growth", /\b(extra|facial|chin|more) hair\b|\bhair growth\b/],
-  ["hair_thinning", /\bhair (fall|falling|loss|thinning)\b|\b(losing|thinning) hair\b/],
-  ["bloating", /\bbloat(ed|ing)?\b/],
-  ["headache", /\b(headache|head ache|migraine)\b/],
-  ["poor_sleep", /\b(poor sleep|slept badly|slept poorly|couldn'?t sleep|could not sleep|can'?t sleep|insomnia|bad sleep|didn'?t sleep|no sleep|sleepless)\b/],
+  ["acne", /\b(acne|pimples?|breakouts?)\b/g],
+  ["hair_growth", /\b(extra|facial|chin|more) hair\b|\bhair growth\b/g],
+  ["hair_thinning", /\bhair (fall|falling|loss|thinning)\b|\b(losing|thinning) hair\b/g],
+  ["bloating", /\b(bloat(ed|ing)?|gas|gassy)\b/g],
+  ["headache", /\b(headache|head ache|migraine)\b/g],
+  ["poor_sleep", /\b(poor sleep|slept badly|slept poorly|couldn'?t sleep|could not sleep|can'?t sleep|insomnia|bad sleep|didn'?t sleep|no sleep|sleep (no|not)|sleepless)\b/g],
 ];
 
-/** Where it hurts is detail the pain pebble can't hold: keep those words in her note too. */
-const PLACE = /\b(back|legs?|thighs?|stomach|belly|tummy|pelvis|pelvic|breasts?|chest|side|hips?|joints?)\b/;
+type Seg = { orig: string; en: string[] };
 
-const FILLER = new Set(("today i i'm im am have has had feel feeling felt feels it it's its is was a an the my me bit little um uh so very " +
-  "really quite also just now still kind of like some been this morning evening night yesterday yes ok hello hi that's all thanks thank you " +
-  "much more than usual lot lots pretty again since got getting").split(" "));
-
-const tokens = (text: string) => text.replace(/[^a-z0-9\s']/g, " ").split(/\s+/).filter(Boolean);
-const scoreText = (s: string) => s.toLowerCase().replace(/[’]/g, "'").replace(/(\d+)\s*\/\s*10\b/g, "$1").replace(/out of (10|ten)\b/g, " ");
-
-/** The first number 0–10 in an answer ("about six", "7", "maybe for"). */
-export function parseNumber(text: string): number | null {
-  for (const w of tokens(scoreText(text))) { const n = asNum(w, true); if (n !== null && n <= 10) return n; }
-  return null;
+/** Splits her words and maps each to English (Indian-language words through the lexicon). */
+function segment(input: string, lang: Lang): Seg[] {
+  const text = asciiDigits(input.normalize("NFC").toLowerCase().replace(/[’]/g, "'"))
+    .replace(/(\d+)\s*\/\s*10\b/g, "$1").replace(/\bout of (10|ten)\b/g, " ")
+    .replace(/[,.;!?।॥:]/g, " | ");
+  const raw = text.split(/\s+/).map((t) => (t === "|" ? t : t.replace(/[^\p{L}\p{M}\p{N}']/gu, ""))).filter(Boolean);
+  const dict = lang === "hi" ? { ...HINGLISH, ...NATIVE_WORDS } : NATIVE_WORDS;
+  const words = (s: string) => s.split(" ").filter(Boolean);
+  const segs: Seg[] = [];
+  for (let i = 0; i < raw.length; ) {
+    const t = raw[i];
+    if (t === "|") { segs.push({ orig: "", en: ["|"] }); i++; continue; }
+    let hit = false;
+    for (const n of [3, 2, 1]) {
+      if (i + n > raw.length) continue;
+      const key = raw.slice(i, i + n).join(" ");
+      if (key in dict) { segs.push({ orig: key, en: words(dict[key]) }); i += n; hit = true; break; }
+    }
+    if (hit) continue;
+    if (/^[a-z0-9']+$/.test(t)) { segs.push({ orig: t, en: [t] }); i++; continue; }
+    // Indian-script word not in the list: look for known parts inside it ("வலியும்" → pain).
+    const en: string[] = [];
+    for (let p = 0; p < t.length; ) {
+      const stem = NATIVE_STEMS.find(([k]) => t.startsWith(k, p));
+      if (stem) { en.push(...words(stem[1])); p += stem[0].length; } else p++;
+    }
+    segs.push({ orig: t, en: en.length ? en : [t] });
+    i++;
+  }
+  return segs;
 }
 
-export function parseSpeech(input: string): Heard {
+export function parseSpeech(input: string, lang: Lang = "en"): Heard {
   const out: Heard = { values: {}, ask: [], extras: [], signs: [], note: [] };
-  const full = " " + scoreText(input) + " ";
+  const segs = segment(input, lang);
+  const toks: string[] = [];
+  const segOf: number[] = [];
+  segs.forEach((sg, si) => sg.en.forEach((w) => { toks.push(w); segOf.push(si); }));
+  const claimed = toks.map(() => false);
 
-  // Whole-sentence details (they can span two parts: "took meftal but it didn't help").
-  const pads = full.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty) (pads?|pad changes|changes|tampons?|cups?|times? changed)\b/);
-  if (pads) out.pads = /^\d/.test(pads[1]) ? Number(pads[1]) : WORDS[pads[1]];
-  if (/\bno (big |large )?clots?\b/.test(full)) out.clots = false;
-  else if (/\bclots?\b/.test(full)) out.clots = true;
-  if (new RegExp(`\\b(didn'?t|did not|no) (take |have )?(any )?(${MED})\\b`).test(full)) out.relief = "none";
-  else if (/\b(didn'?t|did not|does not|doesn'?t|not) (help|work)(ing|ed)?\b|\bno relief\b/.test(full) && MED_RE.test(full)) out.relief = "no";
-  else if (/\bhelped (a bit|a little|slightly|somewhat|partly)\b|\b(a bit|a little|slightly) better\b/.test(full) && MED_RE.test(full)) out.relief = "some";
-  else if (/\b(helped|worked|helps|relief)\b/.test(full) && MED_RE.test(full)) out.relief = "helped";
-  if (/\bsoak(ing|ed|s)?\b/.test(full)) out.signs.push("soaking");
-  if (/\bbleeding (between periods|after sex)\b|\bafter sex\b/.test(full)) out.signs.push("between");
-  if (/\b(fainted|fainting|faint|passed out|dizzy|dizziness|very unwell)\b/.test(full)) out.signs.push("unwell");
-
-  // Part by part.
-  const parts = full.split(/[,.;!?]|\band\b|\bbut\b|\balso\b|\bbecause\b|\bplus\b|\bthen\b|\bwith\b/);
-  for (const raw of parts) {
-    const part = " " + raw.trim() + " ";
-    const words = tokens(part);
-    if (!words.length) continue;
-    let matched = /\b(pads?|tampons?|cups?|changes|changed|clots?|soak\w*|dizz\w*|faint\w*|passed out|after sex|between periods|helped|help|helps|worked|relief)\b/.test(part) || MED_RE.test(part);
-
-    for (const [x, re] of EXTRA_RULES) if (re.test(part)) { matched = true; if (!out.extras.includes(x)) out.extras.push(x); }
-
-    // Pebbles named in this part (painkiller words removed first; "headache" is an extra sign, not the pain pebble).
-    const clean = part.replace(MED_ALL, " ").replace(/\bhead ?aches?\b|\bmigraine\b/g, " ");
-    const named = METRICS.filter((m) => NAME[m].test(clean));
-    if (!named.length && !matched && MOOD_WORDS.test(clean)) named.push("mood");
-    const t = tokens(clean);
-    const isName = (m: Metric, w: string) => NAME[m].test(` ${w} `) || (m === "mood" && MOOD_WORDS.test(` ${w} `));
-
-    for (const m of named) {
-      matched = true;
-      if (m === "pain" && /\bno (pain|cramps?)\b|\bpain ?free\b/.test(clean)) { out.values.pain = 0; continue; }
-      if (m === "flow" && /\bno (bleeding|flow|period)\b/.test(clean)) { out.values.flow = 0; continue; }
-      // A number right after the name ("pain seven", "mood is about 4"), or just before ("7 pain").
-      const at = t.findIndex((w) => isName(m, w));
-      let n: number | null = null;
-      for (let j = at + 1; at >= 0 && j <= at + 4 && j < t.length; j++) {
-        if (METRICS.some((o) => o !== m && isName(o, t[j]))) break;
-        const v = asNum(t[j], j === at + 1);
-        if (v !== null) { if (v <= 10 && !COUNTED.has(t[j + 1] ?? "")) n = v; break; }
-      }
-      if (n === null && at > 0) { const v = asNum(t[at - 1], false); if (v !== null && v <= 10 && !COUNTED.has(t[at] ?? "")) n = v; }
-      if (n === null && named.length === 1) {
-        // Only one pebble in this part: a lone score anywhere in it is that pebble's.
-        const nums = t.map((w, i) => (COUNTED.has(t[i + 1] ?? "") ? null : asNum(w, false))).filter((v): v is number => v !== null && v <= 10);
-        if (nums.length === 1) n = nums[0];
-      }
-      if (n !== null) out.values[m] = n;
-      else if (!out.ask.includes(m)) out.ask.push(m);
+  // Character offsets, so sentence-level patterns can claim the words they used.
+  const starts: number[] = [];
+  let s = "";
+  toks.forEach((t, i) => { starts[i] = s.length + (i ? 1 : 0); s += (i ? " " : "") + t; });
+  const claimRange = (a: number, b: number) => toks.forEach((t, i) => { if (starts[i] < b && starts[i] + t.length > a) claimed[i] = true; });
+  const isFree = (a: number, b: number) => toks.every((t, i) => !(starts[i] < b && starts[i] + t.length > a) || !claimed[i]);
+  /** Finds a pattern and claims its words; `free` skips matches on words another rule already used. */
+  const scan = (re: RegExp, fn?: (m: RegExpMatchArray) => void, free = false) => {
+    let any = false;
+    for (const m of s.matchAll(re)) {
+      if (free && !isFree(m.index!, m.index! + m[0].length)) continue;
+      any = true; fn?.(m); claimRange(m.index!, m.index! + m[0].length);
     }
+    return any;
+  };
+  const tokenAt = (offset: number) => starts.findIndex((st, i) => st <= offset && offset < st + toks[i].length);
+  const origOf = (a: number, b: number) => {
+    const from = segOf[a], to = segOf[b];
+    return segs.slice(from, to + 1).map((g) => g.orig).filter(Boolean).join(" ").trim();
+  };
 
-    const said = raw.trim().replace(/\s+/g, " ");
-    if (matched) {
-      if (named.includes("pain") && PLACE.test(clean)) out.note.push(said);
-    } else if (words.some((w) => !FILLER.has(w) && !/^\d+$/.test(w)) && said.length > 2) {
-      out.note.push(said);
+  // Warning signs: ticked for her to confirm, never saved without her tap.
+  if (scan(/\bsoak(ing|ed|s)?\b/g)) out.signs.push("soaking");
+  if (scan(/\bbleeding (between periods|after sex)\b|\bafter sex\b/g)) out.signs.push("between");
+  if (scan(/\b(fainted|fainting|faint|passed out|dizzy|dizziness|very unwell)\b/g)) out.signs.push("unwell");
+
+  // Period details.
+  scan(/\b(changed )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty) (pads?|pad changes|changes|tampons?|cups?|times)( changed)?\b/g, (m) => {
+    out.pads = /^\d/.test(m[2]) ? Number(m[2]) : NUM[m[2]];
+  });
+  if (scan(/\bno (big |large )?clots?\b|\bclots? (no|not|none)\b/g)) out.clots = false;
+  else if (scan(/\b((\d{1,2}|one|two|three|four|five|big|large|some|many|few) )?clots?\b/g)) out.clots = true;
+
+  // Pain relief.
+  const med = new RegExp(`\\b(${MED})\\b`);
+  const tookMed = med.test(s);
+  if (new RegExp(`\\b(didn'?t|did not|no) (take |have )?(any )?(${MED})\\b`).test(s)) out.relief = "none";
+  else if (/\b(didn'?t|did not|does not|doesn'?t|not) (help|work)\w*\b|\bno relief\b|\brelief (no|not)\b/.test(s) && tookMed) out.relief = "no";
+  else if (/\bhelped (a bit|a little|slightly|somewhat|partly)\b|\b(a bit|a little|slightly) (better|helped)\b/.test(s) && tookMed) out.relief = "some";
+  else if (/\b(helped|worked|helps|relief)\b/.test(s) && tookMed) out.relief = "helped";
+  scan(new RegExp(`\\b((took|take|had|taking) )?(a |an |some )?(${MED})\\b`, "g"));
+  scan(/\b(didn'?t|did not|does not|doesn'?t|not|no) (help|work)\w*\b|\b(no )?relief( no| not)?\b|\b(it )?(helped|helps|worked)( a bit| a little| slightly| somewhat| partly)?\b|\b(a bit|a little|slightly) (better|helped)\b/g);
+
+  for (const [x, re] of EXTRA_RULES) if (scan(re)) out.extras.push(x);
+
+  // Where it hurts ("back pain", "pain in my back"): a pebble can't hold it, so it goes to her note too.
+  const painWords: number[] = [];
+  scan(/\b(lower )?(back|legs?|thighs?|stomach|belly|tummy|pelvis|pelvic|breasts?|chest|side|hips?|joints?) (pain|ache|cramps?)\b|\b(pain|ache)s? in (my |the )?(lower )?(back|legs?|thighs?|stomach|belly|tummy|pelvis|breasts?|chest|side|hips?)\b/g, (m) => {
+    const a = tokenAt(m.index!), b = tokenAt(m.index! + m[0].length - 1);
+    out.note.push(origOf(a, b));
+    for (let k = a; k <= b; k++) if (NAME.pain.has(toks[k])) painWords.push(k);
+  });
+  // ...but the pain word itself still sets or asks the pain pebble.
+  for (const k of painWords) claimed[k] = false;
+
+  // "No pain" / "pain nahi" / "no bleeding" are a clear 0.
+  scan(/\bno (pain|pains|cramps?)\b|\bpain ?free\b|\b(pain|cramps?) (is |are )?(no|not|none|nil|zero|gone)\b(?! help| work| going| reduc| less| better| sleep| relief)/g, () => { out.values.pain = 0; }, true);
+  scan(/\bno (bleeding|flow|period|spotting)\b|\b(bleeding|flow) (is |has )?(no|not|none|nil|stopped)\b(?! sleep| relief)/g, () => { out.values.flow = 0; }, true);
+
+  // Pebbles, word by word.
+  const otherName = (m: Metric, w: string) => METRICS.some((o) => o !== m && NAME[o].has(w));
+  function settle(m: Metric, i: number) {
+    claimed[i] = true;
+    if (NOUNS.has(toks[i])) for (let k = i - 1; k >= 0 && !claimed[k] && DESC.has(toks[k]); k--) claimed[k] = true;
+    let n: number | null = null;
+    if (i > 0 && !claimed[i - 1]) { const v = asNum(toks[i - 1], false); if (v !== null && v <= 10) { n = v; claimed[i - 1] = true; } }
+    let j = i + 1;
+    for (; n === null && j < toks.length && j <= i + 5; j++) {
+      const t = toks[j];
+      if (CONNECT.has(t) || otherName(m, t) || (claimed[j] && !LINK.has(t))) break;
+      const v = asNum(t, j === i + 1);
+      if (v !== null) {
+        if (!COUNTED.has(toks[j + 1] ?? "") && v <= 10) { n = v; for (let k = i; k <= j; k++) claimed[k] = true; }
+        break;
+      }
+      if (!(LINK.has(t) || DESC.has(t) || NAME[m].has(t))) break;
     }
+    if (n === null && NOUNS.has(toks[i])) for (let k = i + 1; k < toks.length && (LINK.has(toks[k]) || DESC.has(toks[k])) && !claimed[k]; k++) claimed[k] = true;
+    if (n !== null) out.values[m] = n;
+    else if (out.values[m] === undefined && !out.ask.includes(m)) out.ask.push(m);
+  }
+  toks.forEach((t, i) => { if (claimed[i]) return; const m = METRICS.find((x) => NAME[x].has(t)); if (m) settle(m, i); });
+  toks.forEach((t, i) => { if (!claimed[i] && MOOD_WORDS.has(t)) settle("mood", i); });
+
+  // Whatever is left, in her words.
+  for (let i = 0; i < toks.length; ) {
+    if (claimed[i] || CONNECT.has(toks[i])) { i++; continue; }
+    let j = i;
+    while (j + 1 < toks.length && !claimed[j + 1] && !CONNECT.has(toks[j + 1])) j++;
+    let a = i, b = j;
+    while (a <= b && TRIM.has(toks[a])) a++;
+    while (b >= a && TRIM.has(toks[b])) b--;
+    const run = toks.slice(a, b + 1);
+    if (run.some((w) => !FILLER.has(w) && asNum(w, false) === null)) { const said = origOf(a, b); if (said.length > 1) out.note.push(said); }
+    i = j + 1;
   }
 
-  // A number said anywhere wins over an "ask" from another part.
   out.ask = out.ask.filter((m) => out.values[m] === undefined);
   out.note = [...new Set(out.note)];
   return out;
+}
+
+/** The first number 0–10 in an answer ("about six", "7", "सात", "ஏழு"). */
+export function parseNumber(text: string, lang: Lang = "en"): number | null {
+  for (const sg of segment(text, lang)) for (const w of sg.en) { const n = asNum(w, true); if (n !== null && n <= 10) return n; }
+  return null;
 }
 
 const RELIEF_TEXT: Record<Relief, string> = { none: "no pain relief", helped: "pain relief helped", some: "pain relief helped a little", no: "pain relief didn't help" };

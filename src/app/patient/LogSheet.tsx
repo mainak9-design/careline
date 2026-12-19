@@ -90,8 +90,15 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
   }
 
   /** Voice or typed sentence: fill what was understood; she checks before saving. */
+  /** Pebbles voice asks about, one at a time. One drops out once its value changes (answered, or set by her). */
+  const [ask, setAsk] = useState<{ queue: Metric[]; base: Values }>({ queue: [], base: {} });
+  const askQueue = ask.queue.filter((m) => values[m] === ask.base[m]);
+  const asking = askQueue[0];
+  const dropAsk = (m: Metric) => setAsk((a) => ({ ...a, queue: a.queue.filter((x) => x !== m) }));
+
   function fillFrom(h: Heard) {
     setError(null);
+    setAsk({ queue: h.ask, base: { ...values, ...h.values } });
     setValues((v) => ({ ...v, ...h.values }));
     if (h.pads !== undefined) setPads(h.pads);
     if (h.clots !== undefined) setClots(h.clots);
@@ -207,7 +214,9 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
               <button type="button" onClick={onClose} className="btn btn-quiet !min-h-11 !px-3" aria-label="Close"><Icon icon={Cancel01Icon} size={20} /></button>
             </div>
 
-            <VoiceLog onHeard={fillFrom} onAnswer={(m, n) => setValues((v) => ({ ...v, [m]: n }))} />
+            <VoiceLog onHeard={fillFrom} asking={asking} remaining={askQueue.length}
+              onAnswer={(m, n) => { setValues((v) => ({ ...v, [m]: n })); dropAsk(m); }}
+              onSkip={() => { if (asking) dropAsk(asking); }} />
 
             <label htmlFor="log-date" className="field-label">Day</label>
             <select id="log-date" className="field mb-2" value={date} onChange={(e) => changeDate(e.target.value)} aria-invalid={error?.field === "log_date"}>
@@ -220,11 +229,13 @@ function LogSheet({ existing, recent, firstTime, logCount, doctorName, demo, pre
               <div className="grid grid-cols-4 gap-2 mb-4">
                 {METRICS.map((m) => {
                   const on = values[m] !== null && values[m] !== undefined;
+                  const queued = askQueue.includes(m);
                   return (
-                    <motion.button type="button" key={m} aria-pressed={on}
+                    <motion.button type="button" key={m} aria-pressed={on} aria-describedby={queued ? "voice-q" : undefined}
                       onClick={() => setValues((v) => ({ ...v, [m]: on ? null : 5 }))}
                       whileHover={reduce ? undefined : { y: -4 }} whileTap={reduce ? undefined : { scale: 0.9 }}
-                      className={`flex flex-col items-center gap-2 rounded-[20px] py-3 transition-colors duration-200 ${on ? "bg-accent-soft ring-2 ring-accent" : "hover:bg-canvas"}`}>
+                      className={`relative flex flex-col items-center gap-2 rounded-[20px] py-3 transition-colors duration-200 ${on ? "bg-accent-soft ring-2 ring-accent" : "hover:bg-canvas"} ${asking === m ? "outline-2 outline-dashed outline-accent outline-offset-2" : ""}`}>
+                      {queued && <span aria-hidden className={`absolute -top-1.5 -right-1 grid place-items-center size-6 rounded-full text-[13px] font-semibold ${asking === m ? "bg-accent text-white motion-safe:animate-pulse" : "bg-surface border border-hairline text-accent"}`}>?</span>}
                       <motion.span animate={on && !reduce ? { rotate: [0, -14, 10, -4, 0], scale: [1, 1.18, 0.96, 1.04, 1] } : { rotate: 0, scale: 1 }}
                         transition={{ duration: 0.55 }}>
                         <MetricPebble metric={m} size={48} />

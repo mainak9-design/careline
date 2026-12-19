@@ -36,7 +36,7 @@ Also for patients: anonymous **Community** (posts, replies, "me too", reports, Q
 - **Supabase**: Postgres with Row Level Security + Google sign-in
 - **PostHog** product analytics (optional; events carry no health data)
 - **Vercel** hosting, **GitHub** source
-- **Web Speech API** (browser speech-to-text) for voice logging, parsed by fixed rules in `src/lib/voice.ts`
+- **Web Speech API** (browser speech-to-text) for voice logging in English, Hindi, Tamil, Telugu, Bengali and Malayalam, parsed by fixed rules (`src/lib/voice.ts`, word lists in `src/lib/voice-lexicon.ts`)
 - **Tesseract.js** (on-device OCR) and **pdf.js** (PDF text) to read lab reports in the browser; no AI service, no API key
 
 Design language: **Pebble** — warm canvas, one idea per screen, quiet type, tactile pebbles, a moon companion,
