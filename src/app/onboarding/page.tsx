@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/Brand";
 import { Enter, Float } from "@/components/motion";
 import { JourneyWoman } from "@/components/PebbleWoman";
-import { getSession } from "@/lib/data";
+import { getSession, myDoctorApproval, myDoctorRequest } from "@/lib/data";
 import { safeNext } from "@/lib/safe-next";
 import { OnboardingForm } from "./OnboardingForm";
 
@@ -20,6 +20,7 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
   }
   const meta = s.user.user_metadata as { full_name?: string; name?: string };
   const joining = next.startsWith("/join/");
+  const [approval, request] = joining ? [null, null] : await Promise.all([myDoctorApproval(s.supabase), myDoctorRequest(s.supabase)]);
 
   return (
     <main id="main" className="min-h-dvh px-5 py-10 sm:py-16">
@@ -32,7 +33,7 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
           </div>
           <h1 className="text-[34px] sm:text-[40px] mb-3">{next.startsWith("/doctor") ? "Let\u2019s set up your account" : "Welcome. Let\u2019s keep this short."}</h1>
           <p className="text-whisper mb-10">{next.startsWith("/doctor") ? "One question, then you\u2019re in. You can\u2019t change this later." : "Your name and one check, then your first pebble. You can\u2019t change account type later."}</p>
-          <OnboardingForm defaultName={meta.full_name ?? meta.name ?? ""} next={next} lockPatient={joining} />
+          <OnboardingForm defaultName={approval?.full_name ?? meta.full_name ?? meta.name ?? ""} next={next} lockPatient={joining} approval={approval} requested={request?.status ?? null} email={s.user.email ?? ""} />
         </Enter>
       </div>
     </main>

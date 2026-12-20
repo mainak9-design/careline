@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { AnalyticsBoot } from "@/components/Analytics";
 import { PwaRegister } from "@/components/Pwa";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a href="#main" className="skip-link">Skip to content</a>
         <AnalyticsBoot />
         <PwaRegister />
+        <GoogleAnalytics />
         {children}
       </body>
     </html>

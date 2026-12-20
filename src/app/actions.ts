@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomInt } from "node:crypto";
-import { getSession } from "@/lib/data";
+import { getSession, myDoctorApproval } from "@/lib/data";
 import { addDays, daysBetween, today } from "@/lib/dates";
 import { safeNext } from "@/lib/safe-next";
 import { EXTRAS, METRICS, RELIEFS, SIGNS, type Extra, type Metric, type Relief, type ShareStatus, type Sign } from "@/lib/types";
@@ -33,12 +33,11 @@ export async function saveProfile(_: ActionResult, form: FormData): Promise<Acti
 
   const row: Record<string, unknown> = { id: user.id, role, full_name: fullName };
   if (role === "doctor") {
-    const clinic = str(form, "clinic");
-    const reg = str(form, "registration_no");
-    if (!clinic) return fail("Enter your clinic name.", "clinic");
-    if (!/^[A-Za-z0-9/\- ]{3,40}$/.test(reg)) return fail("Enter your registration number (3–40 letters or digits).", "registration_no");
-    row.clinic = clinic;
-    row.registration_no = reg;
+    // Only gynaecologists the Careline admin has approved (by sign-in email). The database checks this too.
+    const approval = await myDoctorApproval(supabase);
+    if (!approval) return fail("Your email isn't on Careline's approved list yet. Request access below.", "role");
+    row.clinic = approval.hospital ? `${approval.hospital}, ${approval.city}` : null;
+    row.registration_no = approval.registration_no;
   } else {
     if (form.get("is_adult") !== "on") return fail("Careline is for adults (18+) in this version.", "is_adult");
     row.is_adult = true;
@@ -47,6 +46,26 @@ export async function saveProfile(_: ActionResult, form: FormData): Promise<Acti
   const { error } = await supabase.from("profiles").insert(row);
   if (error) return fail("We couldn't save your profile. Please try again.");
   redirect(next && next !== "/" ? next : role === "doctor" ? "/doctor" : "/patient");
+}
+
+/** A doctor who isn't approved yet asks the admin to add her. */
+export async function requestDoctorAccess(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase, user, profile } = await signedIn();
+  if (profile) return fail("Your account is already set up.");
+  const email = (user.email ?? "").toLowerCase();
+  if (!email) return fail("Your sign-in didn't share an email address. Sign in with Google, or with a Facebook account that has an email.");
+  const fullName = str(form, "full_name");
+  const reg = str(form, "registration_no");
+  const clinic = str(form, "clinic");
+  const city = str(form, "city");
+  if (fullName.length < 2 || fullName.length > 80) return fail("Enter your name (up to 80 characters).", "full_name");
+  if (!/^[A-Za-z0-9/\- ]{3,40}$/.test(reg)) return fail("Enter your registration number (3–40 letters or digits).", "registration_no");
+  if (clinic.length < 2 || clinic.length > 120) return fail("Enter your hospital or clinic.", "clinic");
+  if (city.length < 2 || city.length > 60) return fail("Enter your city.", "city");
+  const { error } = await supabase.from("doctor_requests").insert({ user_id: user.id, email, full_name: fullName, registration_no: reg, clinic, city });
+  if (error) return fail(error.code === "23505" ? "We already have your request." : "We couldn't send your request. Please try again.");
+  revalidatePath("/onboarding");
+  return { ok: true };
 }
 
 // ── Doctor: plans and invites ──────────────────────────────────────
@@ -78,6 +97,7 @@ export async function createPlan(_: ActionResult, form: FormData): Promise<Actio
       revalidatePath("/doctor");
       return { ok: true, id: data.id };
     }
+    if (error?.code === "42501") return fail("Your doctor account isn't approved on Careline right now. Contact the Careline team.");
     if (error?.code !== "23505") return fail("We couldn't create the plan. Please try again.");
   }
   return fail("We couldn't create a unique invite code. Please try again.");

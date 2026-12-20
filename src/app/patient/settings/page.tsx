@@ -6,6 +6,7 @@ import { DownloadSummary, ReminderCard } from "@/components/Engage";
 import { ReplayIntro } from "@/components/IntroStory";
 import { loadPatientPlans, requireRole } from "@/lib/data";
 import { shortDate } from "@/lib/dates";
+import { InviteFriendCard } from "@/components/InviteFriend";
 import { DeleteData } from "./DeleteData";
 import { ShareControls } from "./ShareControls";
 
@@ -36,6 +37,8 @@ export default async function Settings() {
         <h2 id="remind-h" className="text-[22px]">Reminders</h2>
         <ReminderCard />
       </section>
+
+      <InviteFriendCard />
 
       <section aria-labelledby="help-h" className="pb-card p-6 space-y-3">
         <h2 id="help-h" className="text-[22px]">New to Careline?</h2>

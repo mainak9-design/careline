@@ -30,7 +30,7 @@ export default function Terms() {
           </ul>
         </> },
         { id: "account", title: "Your account", body: <>
-          <p>You sign in with Google. Keep that account secure, and give accurate details. You can delete your Careline account and data at any time from Sharing &amp; data.</p>
+          <p>You sign in with Google or Facebook. Keep that account secure, and give accurate details. You can delete your Careline account and data at any time from Sharing &amp; data.</p>
         </> },
         { id: "content", title: "Your content", body: <>
           <p>Your logs and posts belong to you. You allow us to store them, show them to you, and show them to the people you choose: your doctor while sharing is on, and community members for what you post.</p>

@@ -23,6 +23,8 @@ import { todaysInsight } from "@/lib/insights";
 import { findPatterns } from "@/lib/patterns";
 import { FirstWeekCard, PatternProgress, PeriodNumbersCard } from "@/components/EarlyWins";
 import { firstWeek, patternProgress, periodNumbers } from "@/lib/early";
+import { FeedbackPrompt } from "@/components/Feedback";
+import { InviteFriendLink } from "@/components/InviteFriend";
 
 /** The patient home, given its data. The real page loads it from Supabase; /dev/patient passes fictional data. */
 export function HomeView({ name, logs, periods, plans, joined = false, demo = false, forceIntro = false }: {
@@ -139,6 +141,10 @@ export function HomeView({ name, logs, periods, plans, joined = false, demo = fa
       </div>
 
       {logs.length > 0 && <Milestones list={stones} />}
+
+      <FeedbackPrompt logCount={logs.length} demo={demo} />
+
+      <p className="text-center"><InviteFriendLink /></p>
     </div>
   );
 }

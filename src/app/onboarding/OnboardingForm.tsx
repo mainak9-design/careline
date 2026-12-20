@@ -2,12 +2,13 @@
 import { useActionState, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Doctor01Icon, UserIcon } from "@hugeicons/core-free-icons";
-import { saveProfile, type ActionResult } from "@/app/actions";
+import { requestDoctorAccess, saveProfile, type ActionResult } from "@/app/actions";
+import type { DoctorApproval } from "@/lib/data";
 import { Icon } from "@/components/Icon";
 import { PebbleShape } from "@/components/Pebble";
 import { track } from "@/lib/analytics";
 
-export function OnboardingForm({ defaultName, next, lockPatient }: { defaultName: string; next: string; lockPatient: boolean }) {
+export function OnboardingForm({ defaultName, next, lockPatient, approval, requested, email }: { defaultName: string; next: string; lockPatient: boolean; approval: DoctorApproval | null; requested: string | null; email: string }) {
   const [role, setRole] = useState<"patient" | "doctor" | null>(lockPatient || !next.startsWith("/doctor") ? "patient" : "doctor");
   const [state, action, pending] = useActionState<ActionResult, FormData>(saveProfile, { ok: false });
   const err = (f: string) => (state.field === f ? state.error : undefined);
@@ -44,7 +45,13 @@ export function OnboardingForm({ defaultName, next, lockPatient }: { defaultName
       </fieldset>
 
       <AnimatePresence initial={false}>
-        {role && (
+        {role === "doctor" && !approval && (
+          <motion.div key="request" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+            <DoctorRequest defaultName={defaultName} requested={requested} email={email} />
+          </motion.div>
+        )}
+        {role && (role === "patient" || approval) && (
           <motion.div key="details" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="space-y-6 overflow-hidden">
             <div>
@@ -54,19 +61,11 @@ export function OnboardingForm({ defaultName, next, lockPatient }: { defaultName
               {err("full_name") && <p id="full_name-err" role="alert" className="field-error">{err("full_name")}</p>}
             </div>
             {role === "doctor" ? (
-              <>
-                <div>
-                  <label htmlFor="clinic" className="field-label">Clinic</label>
-                  <input id="clinic" name="clinic" className="field" maxLength={120} required autoComplete="organization" aria-invalid={!!err("clinic")} />
-                  {err("clinic") && <p role="alert" className="field-error">{err("clinic")}</p>}
-                </div>
-                <div>
-                  <label htmlFor="registration_no" className="field-label">Medical registration number</label>
-                  <input id="registration_no" name="registration_no" className="field" maxLength={40} required aria-invalid={!!err("registration_no")} aria-describedby="reg-hint" />
-                  <p id="reg-hint" className="field-hint mt-1.5">Shown to patients as self-declared. Careline does not verify it in this version.</p>
-                  {err("registration_no") && <p role="alert" className="field-error">{err("registration_no")}</p>}
-                </div>
-              </>
+              <div className="rounded-[20px] bg-accent-soft p-4 text-[15px]">
+                <p className="font-medium">Approved by Careline</p>
+                <p>{approval?.hospital ? `${approval.hospital}, ${approval.city}` : "No hospital linked yet"} · Reg. no. {approval?.registration_no}</p>
+                <p className="text-whisper mt-1">Something wrong here? Contact the Careline team to change it.</p>
+              </div>
             ) : (
               <label className="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" name="is_adult" className="mt-1 size-5 accent-[var(--pb-accent)]" aria-invalid={!!err("is_adult")} />
@@ -79,6 +78,42 @@ export function OnboardingForm({ defaultName, next, lockPatient }: { defaultName
           </motion.div>
         )}
       </AnimatePresence>
+    </form>
+  );
+}
+
+/** Not on the approved list yet: send the admin a request instead of creating a doctor account. */
+function DoctorRequest({ defaultName, requested, email }: { defaultName: string; requested: string | null; email: string }) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(requestDoctorAccess, { ok: false });
+  const err = (f: string) => (state.field === f ? state.error : undefined);
+  if (requested === "declined") return <p className="pb-card p-5">Careline couldn&apos;t approve this doctor account. Contact the Careline team if you think that&apos;s a mistake.</p>;
+  if (state.ok || requested) return (
+    <div className="pb-card p-5" role="status">
+      <p className="font-semibold">Your request is with the Careline team</p>
+      <p className="text-whisper text-[15px] mt-1">Once {email || "your email"} is approved, sign in again and you&apos;ll go straight to your follow-ups.</p>
+    </div>
+  );
+  const fields = [
+    { id: "full_name", label: "Your name as patients know it", def: defaultName, max: 80, auto: "name" },
+    { id: "registration_no", label: "Medical registration number", def: "", max: 40, auto: "off" },
+    { id: "clinic", label: "Hospital or clinic", def: "", max: 120, auto: "organization" },
+    { id: "city", label: "City", def: "", max: 60, auto: "address-level2" },
+  ];
+  return (
+    <form action={action} noValidate className="space-y-5">
+      <div className="rounded-[20px] bg-soon-soft p-4 text-[15px]">
+        <p className="font-medium">Careline doctors are approved by our team</p>
+        <p>{email ? <>{email} isn&apos;t on the approved list yet.</> : "Your sign-in didn't share an email address."} Send your details and we&apos;ll check your registration.</p>
+      </div>
+      {fields.map((f) => (
+        <div key={f.id}>
+          <label htmlFor={`rq-${f.id}`} className="field-label">{f.label}</label>
+          <input id={`rq-${f.id}`} name={f.id} className="field" defaultValue={f.def} maxLength={f.max} required autoComplete={f.auto} aria-invalid={!!err(f.id)} />
+          {err(f.id) && <p role="alert" className="field-error">{err(f.id)}</p>}
+        </div>
+      ))}
+      {state.error && !state.field && <p role="alert" className="field-error">{state.error}</p>}
+      <button className="btn btn-primary w-full sm:w-auto" disabled={pending}>{pending ? "Sending…" : "Request access"}</button>
     </form>
   );
 }

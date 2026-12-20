@@ -34,6 +34,21 @@ export async function requireRole(role: "patient" | "doctor") {
 
 type Supa = NonNullable<Awaited<ReturnType<typeof getSession>>["supabase"]>;
 
+export type DoctorApproval = { full_name: string; registration_no: string; hospital: string | null; city: string | null };
+
+/** The signed-in user's approved-doctor record, or null (also null before supabase/006 has run). */
+export async function myDoctorApproval(supabase: Supa): Promise<DoctorApproval | null> {
+  const { data, error } = await supabase.rpc("my_doctor_approval");
+  if (error || !Array.isArray(data) || !data.length) return null;
+  return data[0] as DoctorApproval;
+}
+
+/** Her pending "approve me as a doctor" request, if she sent one. */
+export async function myDoctorRequest(supabase: Supa): Promise<{ status: string; created_at: string } | null> {
+  const { data } = await supabase.from("doctor_requests").select("status, created_at").maybeSingle();
+  return data ?? null;
+}
+
 export async function loadHealth(supabase: Supa, patientId: string) {
   const [logs, periods] = await Promise.all([
     supabase.from("daily_logs").select("*").eq("patient_id", patientId).order("log_date", { ascending: true }),

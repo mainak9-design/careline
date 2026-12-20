@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // Returning users go straight to their home; only new users see onboarding.
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-      const dest = profile ? homeFor(profile.role, next) : `/onboarding?next=${encodeURIComponent(next)}`;
+      const dest = next.startsWith("/admin") ? next : profile ? homeFor(profile.role, next) : `/onboarding?next=${encodeURIComponent(next)}`;
       // Signed in from the phone view: reopen the app inside the phone frame.
       if (searchParams.get("phone") === "1") return NextResponse.redirect(`${origin}/phone?src=${encodeURIComponent(dest)}`);
       return NextResponse.redirect(`${origin}${dest}`);

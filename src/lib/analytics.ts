@@ -15,7 +15,8 @@ export type AnalyticsEvent =
   | "community_joined" | "community_created" | "post_created" | "reply_created" | "reaction_given" | "content_reported"
   | "reminder_on" | "reminder_off" | "reminder_calendar" | "qotw_answer" | "pdf_downloaded"
   | "shop_viewed" | "shop_link_opened" | "seller_enquiry_sent"
-  | "report_scanned" | "report_saved" | "report_deleted" | "voice_used";
+  | "report_scanned" | "report_saved" | "report_deleted" | "voice_used"
+  | "feedback_sent" | "friend_invited";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 let started = false;
@@ -57,6 +58,9 @@ export function identify(userId: string, role: string) {
 }
 
 export function track(event: AnalyticsEvent, props: { role?: "patient" | "doctor"; count?: number; short?: string; video?: string; slot?: string; kind?: string } = {}) {
+  // Google Analytics gets the same named event and anonymous props (only when NEXT_PUBLIC_GA_ID is set).
+  const gtag = typeof window !== "undefined" ? (window as { gtag?: (...a: unknown[]) => void }).gtag : undefined;
+  if (gtag && !window.location.pathname.startsWith("/admin")) gtag("event", event, props);
   if (!started) return;
   posthog.capture(event, props);
 }
