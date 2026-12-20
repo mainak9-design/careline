@@ -9,7 +9,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Your privacy"
-      updated="18 Dec 2026"
+      updated="20 Dec 2026"
       intro="Careline keeps a diary of how your body feels. That is personal health information, so here is exactly what we keep, who can see it, and how you stay in control."
       summary={[
         "Your logs are yours. Your doctor sees nothing until you switch sharing on, and you can pause or stop it any time.",
@@ -24,13 +24,15 @@ export default function Privacy() {
         </> },
         { id: "collect", title: "What we collect", body: <>
           <ul>
-            <li><strong>Account:</strong> your name and email from Google sign-in, whether you are a patient or a doctor, and your confirmation that you are 18 or over. Doctors also give their clinic and registration number.</li>
+            <li><strong>Account:</strong> your name and email from Google or Facebook sign-in, whether you are a patient or a doctor, and your confirmation that you are 18 or over. Doctors also give their clinic and registration number.</li>
             <li><strong>Health logs:</strong> pain, flow, mood and energy (0 to 10), any warning signs you tick, your notes, and the dates your periods start and end.</li>
             <li><strong>Follow-up plans:</strong> the plan your doctor creates, your follow-up date, and any review note your doctor leaves.</li>
             <li><strong>Community:</strong> an anonymous handle, your posts, replies, reactions and any reports you make. Your real name is never shown there.</li>
             <li><strong>Reminders:</strong> if you turn them on, your browser&apos;s notification address and the time you chose. Reminder text never mentions health details.</li>
             <li><strong>Seller enquiries:</strong> the business details a seller sends through &ldquo;Sell with Careline&rdquo;.</li>
-            <li><strong>Product analytics:</strong> an anonymous id, your role, and which screens and buttons are used. Never symptoms, scores, warning signs, notes or period dates.</li>
+            <li><strong>Feedback:</strong> if you rate Careline, your stars, the reasons you tap, any note you add and the page you were on, linked to your account so we can follow up.</li>
+            <li><strong>Doctor approval:</strong> doctors are approved by the Careline team. We keep their sign-in email, registration number, hospital and, if given, a work phone number. A doctor who asks for access also gives their clinic and city.</li>
+            <li><strong>Product analytics:</strong> an anonymous id, your role, and which screens and buttons are used, through PostHog and Google Analytics. Never symptoms, scores, warning signs, notes or period dates.</li>
           </ul>
         </> },
         { id: "use", title: "How we use it", body: <>
@@ -48,6 +50,7 @@ export default function Privacy() {
             <li><strong>You.</strong></li>
             <li><strong>Your doctor,</strong> only for the plan you joined and only while sharing is on. Stopping sharing does not remove what your doctor has already written in their own records.</li>
             <li><strong>Other community members</strong> see your handle and what you post, never your name or logs.</li>
+            <li><strong>Careline administrators</strong> see account details (name, email, role, sign-in dates), how much you use Careline (for example how many days you logged, and whether sharing is on) and your feedback. They do not see what you logged: no symptoms, scores, warning signs, notes, period dates or lab values, and they can&apos;t link your community handle to your account.</li>
             <li><strong>Service providers</strong> that run Careline for us: Supabase (database and sign-in), Vercel (hosting), Google (sign-in) and PostHog (anonymous analytics, stored in the United States). They process data only to provide their service.</li>
             <li><strong>Authorities,</strong> only if Indian law requires it.</li>
           </ul>

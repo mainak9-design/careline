@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/Brand";
-import { GoogleButton } from "@/components/GoogleButton";
+import { SignInButtons } from "@/components/GoogleButton";
 import { Moon } from "@/components/Moon";
 import { JourneyWoman } from "@/components/PebbleWoman";
 import { Enter, Float } from "@/components/motion";
@@ -15,7 +15,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   const next = safeNext(typeof sp.next === "string" ? sp.next : null);
   const s = await getSession();
   if (!s.supabase) redirect("/setup");
-  if (s.user) redirect(s.profile ? homeFor(s.profile.role, next) : `/onboarding?next=${encodeURIComponent(next)}`);
+  if (s.user) redirect(next.startsWith("/admin") ? next : s.profile ? homeFor(s.profile.role, next) : `/onboarding?next=${encodeURIComponent(next)}`);
   const joining = next.startsWith("/join/");
 
   return (
@@ -29,9 +29,9 @@ export default async function LoginPage(props: PageProps<"/login">) {
         </div>
         <h1 className="text-[32px] mb-3">{joining ? "Sign in to join your doctor" : "Welcome to Careline"}</h1>
         <p className="text-whisper mb-8">
-          {joining ? "Use your Google account. Nothing is shared until you choose to share it." : "Patients and doctors both sign in with Google. It takes a few seconds."}
+          {joining ? "Use Google or Facebook. Nothing is shared until you choose to share it." : "Patients and doctors sign in with Google or Facebook. It takes a few seconds."}
         </p>
-        <GoogleButton next={next} />
+        <SignInButtons next={next} />
         {sp.error === "signin" && <p role="alert" className="field-error mt-4">Sign-in didn&apos;t finish. Please try again.</p>}
         <p className="text-[14px] text-whisper mt-8">By continuing you agree to the <Link href="/terms" className="pb-link">Terms</Link> and <Link href="/privacy" className="pb-link">Privacy policy</Link>. Careline is a symptom diary, not medical advice. In an emergency call 112.</p>
       </Enter>

@@ -3,6 +3,7 @@ import { Icon } from "@/components/Icon";
 import { ReplayIntro } from "@/components/IntroStory";
 import { Enter } from "@/components/motion";
 import { DownloadSummary, ReminderCard } from "@/components/Engage";
+import { InviteFriendCard } from "@/components/InviteFriend";
 import { ShareControls } from "@/app/patient/settings/ShareControls";
 import { shortDate } from "@/lib/dates";
 import { demoPatient } from "@/lib/demo-data";
@@ -33,6 +34,7 @@ export default function DemoSettings() {
         <section className="pb-card p-6 space-y-3">
           <DownloadSummary href="/demo/patient/summary" />
         </section>
+        <InviteFriendCard />
         <section className="pb-card p-6 space-y-3">
           <h2 className="text-[22px]">New to Careline?</h2>
           <p className="text-whisper">A 25-second tour of the pebbles, your jar and sharing.</p>

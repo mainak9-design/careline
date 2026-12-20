@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logout01Icon } from "@hugeicons/core-free-icons";
 import { Wordmark } from "./Brand";
+import { FeedbackButton } from "./Feedback";
 import { Icon } from "./Icon";
 import { NavLinks, TabBar, type NavLink } from "./NavLinks";
 
@@ -17,6 +18,7 @@ export function AppHeader({ role, name, base = "", demo = false }: { role: "pati
         <NavLinks links={links} />
         <div className="flex items-center gap-3">
           <span className="hidden md:inline text-[15px] text-whisper">{role === "doctor" ? `Dr ${name.replace(/^Dr\.?\s*/i, "")}` : name}</span>
+          <FeedbackButton role={role} demo={demo} />
           {demo ? (
             <Link href="/demo" target="_top" className="inline-flex items-center min-h-11 rounded-full bg-accent-soft text-accent px-4 text-[13px] font-semibold">Demo</Link>
           ) : (

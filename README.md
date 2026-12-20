@@ -56,6 +56,8 @@ You need free accounts on Supabase, Google Cloud, Vercel and (optionally) PostHo
    3. [`supabase/003_shop.sql`](supabase/003_shop.sql): seller enquiries
    4. [`supabase/004_richer_logs_seller_photos.sql`](supabase/004_richer_logs_seller_photos.sql): period details, extra signs, private `seller-uploads` bucket
    5. [`supabase/005_lab_reports.sql`](supabase/005_lab_reports.sql): lab report values, private `lab-reports` bucket (originals she chose to keep)
+   6. [`supabase/006_feedback_doctors.sql`](supabase/006_feedback_doctors.sql): quick feedback, hospitals, approved gynaecologists, doctor access requests.
+      **After this runs, only approved emails can be doctors.** Add existing doctors in `/admin/doctors` or they can't create new plans.
 
    Each file is safe to run again.
 
@@ -71,6 +73,16 @@ You need free accounts on Supabase, Google Cloud, Vercel and (optionally) PostHo
 5. Supabase → **Authentication → URL Configuration**:
    - Site URL: your Vercel URL
    - Redirect URLs: `http://localhost:3000/**` and `https://<your-app>.vercel.app/**`
+
+### 2b. Facebook sign-in
+
+1. [developers.facebook.com](https://developers.facebook.com/apps) → **Create app** → *Authenticate and request data from users with Facebook Login*.
+2. **Facebook Login → Settings**: Valid OAuth Redirect URIs = the Supabase callback URL (same one as Google).
+3. **App settings → Basic**: add the Privacy Policy URL (`https://<your-app>/privacy`), Terms URL and a data deletion URL; copy the **App ID** and **App secret**.
+4. Supabase → **Authentication → Sign In / Providers → Facebook** → enable, paste App ID and secret, save.
+5. Switch the Meta app to **Live** so people other than you can sign in. Basic login (`email`, `public_profile`) needs no app review.
+
+Doctors are matched by email, so a doctor who uses Facebook needs an email on that Facebook account.
 
 ### 3. Run locally
 
@@ -91,7 +103,7 @@ npm run dev                  # http://localhost:3000
 Create a PostHog project and add `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST`) in `.env.local` and Vercel.
 Without a key, analytics stays off. Events: `signed_in`, `role_selected`, `plan_created`, `invite_shared`,
 `invite_accepted`, `sharing_*`, `log_saved`, `period_saved`, `timeline_viewed`, `summary_opened`,
-`summary_reviewed`, `data_deleted`, plus community (`post_created`, `content_reported`, `qotw_answer`…), reminders
+`summary_reviewed`, `data_deleted`, `feedback_sent`, `friend_invited`, plus community (`post_created`, `content_reported`, `qotw_answer`…), reminders
 (`reminder_on`, `reminder_calendar`), `pdf_downloaded` and shop (`shop_viewed`, `shop_link_opened`, `seller_enquiry_sent`) and lab reports (`report_scanned`, `report_saved`, `report_deleted`; counts only, never values).
 Anonymous id and role only; autocapture and session recording are off. Full list: `src/lib/analytics.ts`.
 
@@ -136,6 +148,22 @@ T9 data present on another device · T10 five-person usability run.
 3. **Reminders** run from `vercel.json` crons at 09:00 and 20:00 IST. On iPhone they need the app added to the Home Screen (iOS 16.4+); the card shows those steps, and `/api/reminder?slot=evening|morning` gives a calendar reminder that works on any phone.
 4. **Phone view for live demos:** open `/phone` in a desktop browser (e.g. `/phone?src=/demo/patient`).
 5. **Demo states:** `/demo/patient` (returning, Ananya), `?state=new` (first day), `?state=week` (eight days in, early rewards).
+
+## Admin console, feedback and WhatsApp invites
+
+- **Admin console** at `/admin`: Overview (people, activity, feedback, last 14 days, analytics links), Users, Feedback,
+  Gynaecologists (approve requests, add or switch off doctors) and Hospitals. Set `ADMIN_EMAILS` (comma-separated) and
+  `SUPABASE_SERVICE_ROLE_KEY` in Vercel. Anyone else gets a 404. The console shows account details and counts only,
+  never health values, and never who wrote a community post.
+- **Doctor approval:** after `006`, onboarding lets an email be a doctor only if it's in `/admin/doctors`. Others send a
+  request (name, registration, clinic, city) that appears at the top of that page.
+- **Quick feedback:** the Feedback button in the header (patients and doctors) and a one-time prompt after the 5th log:
+  stars, then "what got in the way?" chips, optional note. 5 stars sends in one tap.
+- **WhatsApp:** the doctor can type the patient's number on the invite page to open her chat directly (never saved);
+  patients can invite a friend from home or Sharing & data (the message says nothing about her health).
+- **Google Analytics (optional):** create a GA4 property, then set `NEXT_PUBLIC_GA_ID` (`G-…`). Page views have invite
+  codes and ids scrubbed, Google signals and ad personalisation are off, and `/admin` is never tracked.
+- **Phone + OTP sign-in:** not built. It needs a paid SMS provider in Supabase (Twilio, MessageBird, Vonage or Textlocal).
 
 ## Before real users
 
